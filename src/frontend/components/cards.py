@@ -3,30 +3,31 @@ import html
 import streamlit as st
 
 
-def render_item_card(item: dict, key_prefix: str, services, active_provider: str):
-    icons = services.config.resource_icons
+def render_item_card(
+    item: dict, key_prefix: str, services, active_provider: str
+) -> None:
+    _ = services.config.resource_icons
     with st.container(border=True):
-        c1, c2 = st.columns([5.2, 1])
+        c1, c2 = st.columns([5.3, 1])
         with c1:
-            badge = icons.get(item.get("resource_type", "News"), "📰 News")
-            st.markdown(f"#### [{item['title']}]({item['url']})")
-
+            res_type = html.escape(str(item.get("resource_type", "News")))
             rank = item.get("rank_score", item["relevance_score"])
             pub = html.escape(str(item.get("published_date", "")))
             plat = html.escape(str(item.get("platform", "Other")))
             src = html.escape(str(item["source_name"]))
             boost_html = (
-                "<span class='meta-chip-teal'>⚡ Boosted</span>"
+                "<span class='meta-chip-teal'>Boosted</span>"
                 if item.get("boost_hits", 0) > 0
                 else ""
             )
 
+            st.markdown(f"#### [{item['title']}]({item['url']})")
             st.markdown(
                 f"""
                 <div class="card-meta-row">
-                    <span class="meta-chip-teal">{badge}</span>
-                    <span class="meta-chip-teal">★ {rank}/10</span>
-                    <span class="meta-chip">📅 {pub}</span>
+                    <span class="meta-chip-teal">{res_type}</span>
+                    <span class="meta-chip-teal">{rank}/10</span>
+                    <span class="meta-chip">{pub}</span>
                     <span class="meta-chip">{plat} · {src}</span>
                     {boost_html}
                 </div>
@@ -36,15 +37,15 @@ def render_item_card(item: dict, key_prefix: str, services, active_provider: str
 
             eng = []
             if item.get("stars", 0) > 0:
-                eng.append(f"⭐ **{item['stars']:,}** stars")
+                eng.append(f":material/star: **{item['stars']:,}**")
             if item.get("upvotes", 0) > 0:
-                eng.append(f"▲ **{item['upvotes']:,}** upvotes")
+                eng.append(f":material/arrow_upward: **{item['upvotes']:,}**")
             if item.get("likes", 0) > 0:
-                eng.append(f"❤️ **{item['likes']:,}** likes")
+                eng.append(f":material/favorite: **{item['likes']:,}**")
             if item.get("downloads", 0) > 0:
-                eng.append(f"⬇️ **{item['downloads']:,}** downloads")
+                eng.append(f":material/download: **{item['downloads']:,}**")
             if item.get("comments", 0) > 0:
-                eng.append(f"💬 **{item['comments']:,}**")
+                eng.append(f":material/chat_bubble_outline: **{item['comments']:,}**")
             if eng:
                 st.caption("  ·  ".join(eng))
 
@@ -54,25 +55,27 @@ def render_item_card(item: dict, key_prefix: str, services, active_provider: str
 
         with c2:
             b1, b2 = st.columns(2)
-            up_label = "👍 ✓" if item.get("feedback") == 1 else "👍"
-            dn_label = "👎 ✓" if item.get("feedback") == -1 else "👎"
-            for btn, label, vote, msg in [
-                (b1, up_label, +1, "Boosted topic centroid & source trust!"),
-                (b2, dn_label, -1, "Penalized noise centroid & source trust."),
+            up_active = item.get("feedback") == 1
+            dn_active = item.get("feedback") == -1
+            for btn, icon, is_active, vote in [
+                (b1, ":material/thumb_up:", up_active, +1),
+                (b2, ":material/thumb_down:", dn_active, -1),
             ]:
-                if btn.button(label, key=f"{key_prefix}_{vote}_{item['id']}"):
+                if btn.button(
+                    "",
+                    key=f"{key_prefix}_{vote}_{item['id']}",
+                    icon=icon,
+                    type="primary" if is_active else "secondary",
+                    use_container_width=True,
+                ):
                     changed, should_refresh = services.repo.record_feedback(
                         item["id"], vote
                     )
-                    if not changed:
-                        st.toast("Vote already recorded.")
-                    else:
-                        st.toast(msg)
+                    if changed:
                         if should_refresh:
                             services.pipeline.refresh_persona_profile(
                                 provider=active_provider
                             )
-                            st.toast("🧠 Auto-updated Semantic Persona Profile!")
                         st.rerun()
 
         st.markdown(item["summary"])

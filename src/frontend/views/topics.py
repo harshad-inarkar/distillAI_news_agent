@@ -1,9 +1,22 @@
+import re
+
 import streamlit as st
 
 from frontend.components.cards import render_item_card
 
 
-def render_topics_view(services, cfg: dict, provider: str):
+def _clean_category(raw: str) -> str:
+    return re.sub(r"^[^\w]+", "", raw).strip() or "Research"
+
+
+def _format_type_breakdown(type_counts: dict[str, int]) -> str:
+    if not type_counts:
+        return ""
+    ordered = sorted(type_counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    return " · ".join(f"{rtype}: {cnt}" for rtype, cnt in ordered)
+
+
+def render_topics_view(services, cfg: dict, provider: str) -> None:
     if "selected_topic" not in st.session_state:
         st.session_state.selected_topic = None
 
@@ -11,13 +24,17 @@ def render_topics_view(services, cfg: dict, provider: str):
 
     if st.session_state.selected_topic:
         sel = st.session_state.selected_topic
-        col_back, col_title = st.columns([1.1, 5])
-        if col_back.button("← All Topics", use_container_width=True):
+        col_back, col_title = st.columns([1.2, 5])
+        if col_back.button(
+            "All Topics",
+            icon=":material/arrow_back:",
+            use_container_width=True,
+        ):
             st.session_state.selected_topic = None
             st.rerun()
         col_title.markdown(
             f"<h2 class='distill-title'>{sel['name']}</h2>"
-            f"<div class='distill-subtitle'>{sel['category']}</div>",
+            f"<div class='distill-subtitle'>{_clean_category(sel['category'])}</div>",
             unsafe_allow_html=True,
         )
 
@@ -56,7 +73,7 @@ def render_topics_view(services, cfg: dict, provider: str):
         <div class="distill-header">
             <div>
                 <h2 class="distill-title">Topics</h2>
-                <div class="distill-subtitle">Dynamically clustered from your fetched feed and sorted by signal volume. Click any card to explore.</div>
+                <div class="distill-subtitle">Dynamically clustered from your feed and sorted by volume. Click any card to view items.</div>
             </div>
         </div>
         """,
@@ -76,18 +93,21 @@ def render_topics_view(services, cfg: dict, provider: str):
     st.caption(f"**{len(topics)}** active topics ({topic_timeline})")
 
     if not topics:
-        st.info("No topics yet. Click **Run Agent Sync** in the left panel.")
+        st.info("No topics yet. Open **Settings** to run Agent Sync.")
         return
 
-    cols = st.columns(4)
+    cols = st.columns(3)
     for idx, t in enumerate(topics):
         item_word = "item" if t["count"] == 1 else "items"
+        cat_clean = _clean_category(t["category"])
+        breakdown = _format_type_breakdown(t.get("type_counts", {}))
         card_label = (
-            f":gray[{t['category']}]\n\n"
-            f"**{t['name']}**\n\n"
-            f":green[{t['count']} {item_word}] · ★ {t['top_score']}/10"
+            f"{cat_clean}\n\n"
+            f"{t['name']}\n\n"
+            f"{t['count']} {item_word} · Top {t['top_score']}/10\n\n"
+            f"{breakdown}"
         )
-        with cols[idx % 4]:
+        with cols[idx % 3]:
             if st.button(
                 card_label,
                 key=f"topic_card_{idx}_{t['key']}",

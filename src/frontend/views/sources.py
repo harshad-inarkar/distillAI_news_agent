@@ -4,7 +4,9 @@ import streamlit as st
 def render_sources_view(services):
     col_sh, col_test = st.columns([4, 1.5])
     col_sh.subheader("Platform Source Registry")
-    if col_test.button("🔍 Test Active Links", use_container_width=True):
+    if col_test.button(
+        "Test Active Links", icon=":material/network_check:", use_container_width=True
+    ):
         with st.spinner("Testing all active source endpoints..."):
             _, rep = services.ingestor.fetch_all(max_per_source=1)
         st.session_state.last_fetch_report = rep

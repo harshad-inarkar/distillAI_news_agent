@@ -2,14 +2,23 @@ import streamlit as st
 
 from frontend.components.cards import render_item_card
 
+ALL_OPTION = "Select All"
+RESOURCE_TYPES = ["Paper", "Model", "Repo", "News", "Discussion", "Blog"]
 
-def render_feeds_view(services, cfg: dict, provider: str):
+
+def _resolve_selection(selected: list[str], all_values: list[str]) -> list[str] | None:
+    if not selected or ALL_OPTION in selected:
+        return None
+    return [v for v in selected if v in all_values]
+
+
+def render_feeds_view(services, cfg: dict, provider: str) -> None:
     st.markdown(
         """
         <div class="distill-header">
             <div>
                 <h2 class="distill-title">Signal Feed</h2>
-                <div class="distill-subtitle">High-signal AI papers, releases, repos, and sovereign AI updates ranked for your persona.</div>
+                <div class="distill-subtitle">Ranked AI papers, models, repositories, and sovereign AI updates.</div>
             </div>
             <span class="teal-pill">LIVE RANKING</span>
         </div>
@@ -18,32 +27,52 @@ def render_feeds_view(services, cfg: dict, provider: str):
     )
 
     timelines = list(services.config.timeline_days.keys())
-    c_time, c_type = st.columns([4, 1.6])
     timeline = (
-        c_time.segmented_control(
+        st.segmented_control(
             "Timeline", timelines, default="Monthly", label_visibility="collapsed"
         )
         or "Monthly"
     )
-    res_type = c_type.selectbox(
-        "Resource Type",
-        ["All", "Paper", "Model", "Repo", "News", "Discussion", "Blog"],
-        label_visibility="collapsed",
+
+    platforms_all = services.config.supported_platforms
+    f1, f2 = st.columns(2)
+    sel_platforms = f1.multiselect(
+        "Platforms",
+        options=[ALL_OPTION, *platforms_all],
+        default=[ALL_OPTION],
+        placeholder="Select platforms...",
     )
+    sel_types = f2.multiselect(
+        "Resource Types",
+        options=[ALL_OPTION, *RESOURCE_TYPES],
+        default=[ALL_OPTION],
+        placeholder="Select resource types...",
+    )
+
+    active_platforms = _resolve_selection(sel_platforms, platforms_all)
+    active_types = _resolve_selection(sel_types, RESOURCE_TYPES)
 
     items = services.repo.compute_ranked_feed(
         timeline=timeline,
         min_score=cfg["min_score"],
-        resource_type=res_type,
+        platforms=active_platforms,
+        resource_types=active_types,
         settings=cfg,
     )
+
+    plat_label = (
+        "All Platforms"
+        if active_platforms is None
+        else f"{len(active_platforms)} platform(s)"
+    )
+    type_label = "All Types" if active_types is None else ", ".join(active_types)
     st.caption(
-        f"Showing **{len(items)}** ranked items · Window: **{timeline}** · Resource: `{res_type}` · Min Score: `{cfg['min_score']}`"
+        f"Showing **{len(items)}** items · **{timeline}** · `{plat_label}` · `{type_label}`"
     )
 
     if not items:
         st.info(
-            f"No `{res_type}` items found in **{timeline}**. Try widening the window to **Quarterly** or **All**, or click **Run Agent Sync**."
+            "No items match your active filters. Widen the timeline, adjust filters, or run Agent Sync in Settings."
         )
         return
 

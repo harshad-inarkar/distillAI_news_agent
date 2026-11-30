@@ -130,6 +130,27 @@ class SQLiteStore:
             conn.commit()
             conn.close()
 
+    def get_last_sync_at(self) -> str:
+        with self._lock:
+            conn = self._connect()
+            row = conn.execute(
+                "SELECT value FROM meta WHERE key='last_sync_at'"
+            ).fetchone()
+            conn.close()
+        return row[0] if row and row[0] else ""
+
+    def set_last_sync_at(self) -> str:
+        ts = datetime.now(UTC).isoformat()
+        with self._lock:
+            conn = self._connect()
+            conn.execute(
+                "REPLACE INTO meta (key, value) VALUES ('last_sync_at', ?)",
+                (ts,),
+            )
+            conn.commit()
+            conn.close()
+        return ts
+
     def get_sources(self, only_supported: bool = True) -> list[dict[str, Any]]:
         with self._lock:
             conn = self._connect()

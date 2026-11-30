@@ -40,9 +40,11 @@ class DistillRepository:
 
     def compute_ranked_feed(
         self,
+        *,
         timeline: str = "Monthly",
         min_score: float = 6.0,
-        resource_type: str = "All",
+        platforms: list[str] | None = None,
+        resource_types: list[str] | None = None,
         topic_filter: str | None = None,
         settings: dict[str, Any] | None = None,
     ) -> list[dict[str, Any]]:
@@ -68,15 +70,17 @@ class DistillRepository:
         w_com = float(cfg.get("w_community", 0.20))
         w_sum = max(1e-6, w_vir + w_rec + w_res + w_com)
 
+        plat_set = set(platforms) if platforms else None
+        type_set = set(resource_types) if resource_types else None
+
         ranked: list[dict[str, Any]] = []
         for item in self.sqlite.get_all_items(min_score=min_score):
             pub_dt = self._parse_iso(item.get("published_at") or item.get("created_at"))
             if timeline != "All" and pub_dt < cutoff:
                 continue
-            if (
-                resource_type != "All"
-                and item.get("resource_type", "News") != resource_type
-            ):
+            if plat_set and item.get("platform", "Other") not in plat_set:
+                continue
+            if type_set and item.get("resource_type", "News") not in type_set:
                 continue
 
             haystack = (
@@ -141,6 +145,7 @@ class DistillRepository:
         )
         buckets: dict[str, dict[str, Any]] = {}
         for it in items:
+            res_type = it.get("resource_type") or "News"
             seen = set()
             for raw_tag in [
                 t.strip() for t in (it.get("tags") or "").split(",") if t.strip()
@@ -161,11 +166,14 @@ class DistillRepository:
                         "category": self._classify_topic(raw_tag),
                         "count": 0,
                         "top_score": 0.0,
+                        "type_counts": {},
                     }
                 buckets[key]["count"] += 1
                 buckets[key]["top_score"] = max(
                     buckets[key]["top_score"], float(it.get("rank_score", 0.0))
                 )
+                tc = buckets[key]["type_counts"]
+                tc[res_type] = tc.get(res_type, 0) + 1
 
         topics = list(buckets.values())
         topics.sort(key=lambda x: (x["count"], x["top_score"], x["name"]), reverse=True)

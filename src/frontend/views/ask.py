@@ -51,12 +51,14 @@ def render_ask_view(services, cfg: dict, provider: str):
         )
     with col_clr:
         st.write("")
-        if st.button("🗑️ Clear", use_container_width=True):
+        if st.button(
+            "Clear", icon=":material/delete_outline:", use_container_width=True
+        ):
             st.session_state.rag_messages = []
             st.rerun()
 
     st.markdown(
-        "<span class='teal-pill'>🛡️ 3-LAYER GROUNDEDNESS GUARDRAIL ACTIVE</span>",
+        "<span class='teal-pill'>3-LAYER GROUNDEDNESS GUARDRAIL ACTIVE</span>",
         unsafe_allow_html=True,
     )
     st.write("")
@@ -74,8 +76,9 @@ def render_ask_view(services, cfg: dict, provider: str):
         for idx, chip_text in enumerate(chips):
             with cols[idx]:
                 if st.button(
-                    f"💬  {chip_text}",
+                    chip_text,
                     key=f"ask_chip_{idx}",
+                    icon=":material/chat_bubble_outline:",
                     use_container_width=True,
                 ):
                     pending_prompt = chip_text
