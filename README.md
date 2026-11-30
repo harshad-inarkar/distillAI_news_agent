@@ -8,7 +8,7 @@
 
 **DistillAI** is a self-hosted, autonomous AI signal aggregation, distillation, and grounded RAG system. It ingests updates in parallel across **30 active sources spanning 12 platforms**, filters out hype with a dual-tier **LangGraph** pipeline, adapts continuously to 👍/👎 feedback via a **Semantic Persona + vector centroid boost**, and verifies quality with a **4-Pillar Native Evaluation Engine**.
 
-![DistillAI Signal Feed](docs/screenshots/signal_feed.jpg)
+![DistillAI Signal Feed](docs/screenshots/signal_feed.png)
 
 ---
 
@@ -73,24 +73,24 @@ flowchart LR
 ### Grounded Conversational RAG (`Ask DistillAI`)
 Multi-turn Q&A strictly constrained to retrieved feed items with source citations and 3-layer hallucination blocking.
 
-![Ask DistillAI RAG](docs/screenshots/ask_rag.jpg)
+![Ask DistillAI RAG](docs/screenshots/ask_rag.png)
 
 ### Dynamic Topic Clusters
 Canonicalized topics sorted by signal volume with resource-type breakdowns and instant feed drill-down.
 
-![Dynamic Topics Grid](docs/screenshots/topics.jpg)
+![Dynamic Topics Grid](docs/screenshots/topics.png)
 
 ### Source Management & Health Checks
 Per-platform feed toggles, adaptive trust bars driven by user feedback, and one-click endpoint diagnostics.
 
-![Sources Management](docs/screenshots/sources.jpg)
+![Sources Management](docs/screenshots/sources.png)
 
 ### Sync Scheduler, Provider Routing & Keyword Controls
 Configure `SyncScheduler`, switch between `kaggle_vllm`, `gemini`, and `openrouter`, tune ranking weights, and define boost/block keywords.
 
 | Agent Sync, Schedule & Model Tuning | Topic Filtering & Keyword Rules |
 | :---: | :---: |
-| ![Sync & Tuning Settings](docs/screenshots/settings_sync.jpg) | ![Topics & Keywords Settings](docs/screenshots/settings_kwords.jpg) |
+| ![Sync & Tuning Settings](docs/screenshots/settings_sync.png) | ![Topics & Keywords Settings](docs/screenshots/settings_kwords.png) |
 
 ---
 
@@ -98,7 +98,7 @@ Configure `SyncScheduler`, switch between `kaggle_vllm`, `gemini`, and `openrout
 
 Evaluates the entire stack in an isolated temporary sandbox without polluting live data, decoupling the **System Under Test (SUT)** from the **Independent Judge** to prevent self-preference bias.
 
-![Production 4-Pillar Evaluation Suite](docs/screenshots/eval_suite.jpg)
+![Production 4-Pillar Evaluation Suite](docs/screenshots/eval_suite.png)
 
 ### Verified Benchmark Snapshot (`Run #6` · Quick Eval Mode)
 
@@ -117,7 +117,7 @@ Evaluates the entire stack in an isolated temporary sandbox without polluting li
 
 `serving/kaggle/vllm_server.py` launches an OpenAI-compatible vLLM server on free Kaggle dual-T4 GPUs with a live Prometheus + `nvidia-smi` HTML dashboard and auto-restarting Cloudflare tunnel.
 
-![Kaggle vLLM Telemetry Dashboard](docs/screenshots/kaggle_vllm_server.jpg)
+![Kaggle vLLM Telemetry Dashboard](docs/screenshots/kaggle_vllm_server.png)
 
 Observed production session telemetry (`Qwen/Qwen3-8B-AWQ`, `DP=2`, CUDA Graphs, N-Gram Speculative Decoding):
 
