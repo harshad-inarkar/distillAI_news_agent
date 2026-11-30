@@ -173,7 +173,7 @@ distillAI_news_agent/
 ### 1. Clone & Install
 
 ```bash
-git clone [https://github.com/harshad-inarkar/distillAI_news_agent.git](https://github.com/harshad-inarkar/distillAI_news_agent.git)
+git clone https://github.com/harshad-inarkar/distillAI_news_agent.git
 cd distillAI_news_agent
 python3.12 -m venv .venv
 source .venv/bin/activate
