@@ -2,8 +2,7 @@
 set -euo pipefail
 
 targets=(
-    src/distillai
-    frontend
+    src
     serving
 )
 

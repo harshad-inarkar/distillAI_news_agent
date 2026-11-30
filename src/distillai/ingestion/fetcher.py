@@ -50,7 +50,10 @@ class FeedIngestor:
 
     @staticmethod
     def _infer_resource_type(stype: str, platform: str) -> str:
-        if stype in ("arxiv", "hf_papers", "openreview"):
+        if stype in ("arxiv", "hf_papers", "openreview", "openalex") or platform in (
+            "arXiv",
+            "ICML & NeurIPS",
+        ):
             return "Paper"
         if stype == "github":
             return "Repo"
@@ -63,6 +66,15 @@ class FeedIngestor:
         ):
             return "Blog"
         return "News"
+
+    @staticmethod
+    def _reconstruct_abstract(inv_idx: dict[str, list[int]] | None) -> str:
+        if not inv_idx:
+            return ""
+        pos_map = {
+            pos: word for word, positions in inv_idx.items() for pos in positions
+        }
+        return " ".join(pos_map[i] for i in sorted(pos_map))
 
     def _fetch_single(
         self, src: dict[str, Any], max_per_source: int
@@ -271,6 +283,57 @@ class FeedIngestor:
                             "raw_content": (
                                 f"HN Points: {pts} | Comments: {cmts} | "
                                 f"{hit.get('story_text') or hit.get('title', '')}"
+                            ),
+                        }
+                    )
+            elif stype == "openalex":
+                oa_headers = {
+                    "User-Agent": "DistillAI/2.0 (mailto:distillai@local.dev)"
+                }
+                resp = requests.get(src["url"], headers=oa_headers, timeout=12)
+                resp.raise_for_status()
+                for work in resp.json().get("results", [])[:max_per_source]:
+                    title = (
+                        work.get("display_name") or work.get("title") or ""
+                    ).strip()
+                    loc = work.get("primary_location") or {}
+                    url = (
+                        loc.get("landing_page_url")
+                        or work.get("doi")
+                        or work.get("id", "")
+                    )
+                    if not title or not url:
+                        continue
+                    cites = int(work.get("cited_by_count", 0) or 0)
+                    pub_date = work.get("publication_date") or datetime.now(
+                        UTC
+                    ).strftime("%Y-%m-%d")
+                    abstract = self._reconstruct_abstract(
+                        work.get("abstract_inverted_index")
+                    )
+                    venue = (loc.get("source") or {}).get("display_name") or src["name"]
+                    com_score = self._log_scale(cites, 100)
+                    items.append(
+                        {
+                            "id": self._make_id(url),
+                            "title": title,
+                            "url": url,
+                            "source_name": src["name"],
+                            "platform": platform,
+                            "category": "Papers",
+                            "resource_type": "Paper",
+                            "trust_score": src["trust_score"],
+                            "published_at": f"{pub_date}T00:00:00+00:00",
+                            "upvotes": cites,
+                            "stars": 0,
+                            "likes": 0,
+                            "downloads": 0,
+                            "comments": 0,
+                            "virality_score": max(5.5, com_score),
+                            "community_score": max(5.5, com_score),
+                            "raw_content": (
+                                f"Venue: {venue} | Citations: {cites} | "
+                                f"{abstract[:1500]}"
                             ),
                         }
                     )

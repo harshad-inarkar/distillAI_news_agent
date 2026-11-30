@@ -73,7 +73,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "serving/kaggle/vllm_server.py" = ["E501", "ANN", "SIM115", "PLW0603"]
-"frontend/**/*.py" = ["E501", "ANN001", "ANN201"]
+"src/frontend/**/*.py" = ["E501", "ANN001", "ANN201"]
 
 [tool.mypy]
 python_version = "3.12"
