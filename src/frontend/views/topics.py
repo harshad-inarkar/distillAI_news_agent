@@ -117,7 +117,6 @@ def render_topics_view(services, cfg: dict, provider: str) -> None:
                     <div class="topic-card-box">
                         <div class="topic-card-top">
                             <span class="topic-cat">{cat_clean}</span>
-                            <span class="topic-score">{t["top_score"]}/10</span>
                         </div>
                         <div class="topic-card-mid">
                             <div class="topic-name">{name_safe}</div>
