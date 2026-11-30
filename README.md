@@ -192,8 +192,8 @@ Set at least one provider in `.env`:
 LLM_PROVIDER=kaggle_vllm
 
 # Kaggle vLLM (copied from serving/kaggle/vllm_server.py dashboard)
-KAGGLE_FAST_URL=[https://your-tunnel.trycloudflare.com/v1](https://your-tunnel.trycloudflare.com/v1)
-KAGGLE_SMART_URL=[https://your-tunnel.trycloudflare.com/v1](https://your-tunnel.trycloudflare.com/v1)
+KAGGLE_FAST_URL=kaggle_tunnel_url
+KAGGLE_SMART_URL=kaggle_tunnel_url
 KAGGLE_FAST_MODEL=Qwen/Qwen3-8B-AWQ
 KAGGLE_SMART_MODEL=Qwen/Qwen3-8B-AWQ
 KAGGLE_API_KEY=kaggle-demo-key
