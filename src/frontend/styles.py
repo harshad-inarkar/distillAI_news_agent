@@ -142,70 +142,130 @@ code, pre {
     border-color: rgba(45, 212, 191, 0.32) !important;
 }
 
-/* Fixed Full-Card Clickable Topic Buttons */
-[class*="st-key-topic_card_"] button {
-    width: 100% !important;
-    min-height: 148px !important;
-    padding: 1rem 1.1rem !important;
-    background: linear-gradient(180deg, #121824 0%, #0E131C 100%) !important;
-    border: 1px solid var(--border-subtle) !important;
-    border-radius: 12px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    justify-content: flex-start !important;
-    text-align: left !important;
-    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
+//* Full-Card Clickable Topic Grid (HTML Card + Invisible Button Overlay) */
+[class*="st-key-topic_card_"] {
+    position: relative !important;
+    gap: 0 !important;
+    margin-bottom: 0.85rem !important;
 }
 
-[class*="st-key-topic_card_"] button > div {
-    width: 100% !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    gap: 0.35rem !important;
+[class*="st-key-topic_card_"] > [data-testid="stElementContainer"] {
+    margin-bottom: 0 !important;
 }
 
-[class*="st-key-topic_card_"] button p {
+.topic-card-box {
+    min-height: 168px;
+    padding: 1.05rem 1.15rem;
+    background: linear-gradient(180deg, #121824 0%, #0D121B 100%);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.75rem;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+[class*="st-key-topic_card_"]:hover .topic-card-box {
+    transform: translateY(-2px);
+    border-color: var(--teal-primary);
+    background: var(--bg-surface-hover);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(20, 184, 166, 0.25);
+}
+
+.topic-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.topic-cat {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.topic-score {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--teal-bright);
+    background: var(--teal-soft);
+    border: 1px solid var(--border-teal);
+    border-radius: 6px;
+    padding: 0.12rem 0.45rem;
+    white-space: nowrap;
+}
+
+.topic-card-mid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.topic-name {
+    font-size: 1.06rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.topic-total {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.topic-card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.topic-type-pill {
+    font-size: 0.72rem;
+    color: #CBD5E1;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    padding: 0.14rem 0.48rem;
+}
+
+.topic-type-pill b {
+    color: var(--teal-bright);
+    font-weight: 600;
+}
+
+/* Transparent overlay button covering the entire card */
+[class*="st-key-topic_btn_"] {
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 10 !important;
+    height: 100% !important;
+    width: 100% !important;
     margin: 0 !important;
+}
+
+[class*="st-key-topic_btn_"] .stButton,
+[class*="st-key-topic_btn_"] button {
     width: 100% !important;
-    text-align: left !important;
-    line-height: 1.35 !important;
-    white-space: normal !important;
-    word-break: break-word !important;
-}
-
-[class*="st-key-topic_card_"] button p:nth-child(1) {
-    font-size: 0.7rem !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.06em !important;
-    color: #8B949E !important;
-    font-weight: 600 !important;
-}
-
-[class*="st-key-topic_card_"] button p:nth-child(2) {
-    font-size: 1.02rem !important;
-    font-weight: 600 !important;
-    color: #E6EDF3 !important;
-}
-
-[class*="st-key-topic_card_"] button p:nth-child(3) {
-    font-size: 0.82rem !important;
-    font-weight: 600 !important;
-    color: #2DD4BF !important;
-    margin-top: 0.15rem !important;
-}
-
-[class*="st-key-topic_card_"] button p:nth-child(4) {
-    font-size: 0.75rem !important;
-    color: #94A3B8 !important;
-}
-
-[class*="st-key-topic_card_"] button:hover {
-    transform: translateY(-2px) !important;
-    border-color: var(--teal-primary) !important;
-    background: var(--bg-surface-hover) !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(20, 184, 166, 0.25) !important;
+    height: 100% !important;
+    min-height: 100% !important;
+    opacity: 0 !important;
+    border: none !important;
+    padding: 0 !important;
+    cursor: pointer !important;
 }
 
 /* Starter prompt chips in Ask DistillAI */

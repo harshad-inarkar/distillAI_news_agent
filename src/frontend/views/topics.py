@@ -1,3 +1,4 @@
+import html
 import re
 
 import streamlit as st
@@ -9,11 +10,14 @@ def _clean_category(raw: str) -> str:
     return re.sub(r"^[^\w]+", "", raw).strip() or "Research"
 
 
-def _format_type_breakdown(type_counts: dict[str, int]) -> str:
+def _render_type_pills_html(type_counts: dict[str, int]) -> str:
     if not type_counts:
-        return ""
+        return "<span class='topic-type-pill'>Signals</span>"
     ordered = sorted(type_counts.items(), key=lambda kv: (-kv[1], kv[0]))
-    return " · ".join(f"{rtype}: {cnt}" for rtype, cnt in ordered)
+    return "".join(
+        f"<span class='topic-type-pill'>{html.escape(rtype)} <b>{cnt}</b></span>"
+        for rtype, cnt in ordered
+    )
 
 
 def render_topics_view(services, cfg: dict, provider: str) -> None:
@@ -33,8 +37,8 @@ def render_topics_view(services, cfg: dict, provider: str) -> None:
             st.session_state.selected_topic = None
             st.rerun()
         col_title.markdown(
-            f"<h2 class='distill-title'>{sel['name']}</h2>"
-            f"<div class='distill-subtitle'>{_clean_category(sel['category'])}</div>",
+            f"<h2 class='distill-title'>{html.escape(sel['name'])}</h2>"
+            f"<div class='distill-subtitle'>{html.escape(_clean_category(sel['category']))}</div>",
             unsafe_allow_html=True,
         )
 
@@ -98,19 +102,33 @@ def render_topics_view(services, cfg: dict, provider: str) -> None:
 
     cols = st.columns(3)
     for idx, t in enumerate(topics):
-        item_word = "item" if t["count"] == 1 else "items"
-        cat_clean = _clean_category(t["category"])
-        breakdown = _format_type_breakdown(t.get("type_counts", {}))
-        card_label = (
-            f"{cat_clean}\n\n"
-            f"{t['name']}\n\n"
-            f"{t['count']} {item_word} · Top {t['top_score']}/10\n\n"
-            f"{breakdown}"
-        )
-        with cols[idx % 3]:
+        item_word = "signal" if t["count"] == 1 else "signals"
+        cat_clean = html.escape(_clean_category(t["category"]))
+        name_safe = html.escape(t["name"])
+        pills_html = _render_type_pills_html(t.get("type_counts", {}))
+
+        with cols[idx % 3], st.container(key=f"topic_card_{idx}_{t['key']}"):
+            st.markdown(
+                f"""
+                <div class="topic-card-box">
+                    <div class="topic-card-top">
+                        <span class="topic-cat">{cat_clean}</span>
+                        <span class="topic-score">{t["top_score"]}/10</span>
+                    </div>
+                    <div class="topic-card-mid">
+                        <div class="topic-name">{name_safe}</div>
+                        <div class="topic-total">{t["count"]} {item_word}</div>
+                    </div>
+                    <div class="topic-card-footer">
+                        {pills_html}
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
             if st.button(
-                card_label,
-                key=f"topic_card_{idx}_{t['key']}",
+                " ",
+                key=f"topic_btn_{idx}_{t['key']}",
                 use_container_width=True,
             ):
                 st.session_state.selected_topic = t
