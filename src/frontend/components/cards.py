@@ -1,22 +1,38 @@
+import html
+
 import streamlit as st
 
 
 def render_item_card(item: dict, key_prefix: str, services, active_provider: str):
     icons = services.config.resource_icons
     with st.container(border=True):
-        c1, c2 = st.columns([5, 1])
+        c1, c2 = st.columns([5.2, 1])
         with c1:
             badge = icons.get(item.get("resource_type", "News"), "📰 News")
-            st.markdown(f"### [{item['title']}]({item['url']})")
-            meta_parts = [
-                f"`{badge}`",
-                f"📅 **{item.get('published_date', '')}**",
-                f"**{item.get('platform', 'Other')}** · {item['source_name']}",
-                f"🏆 Rank: `{item.get('rank_score', item['relevance_score'])}/10`",
-            ]
-            if item.get("boost_hits", 0) > 0:
-                meta_parts.append("⚡ `Keyword Boosted`")
-            st.caption(" · ".join(meta_parts))
+            st.markdown(f"#### [{item['title']}]({item['url']})")
+
+            rank = item.get("rank_score", item["relevance_score"])
+            pub = html.escape(str(item.get("published_date", "")))
+            plat = html.escape(str(item.get("platform", "Other")))
+            src = html.escape(str(item["source_name"]))
+            boost_html = (
+                "<span class='meta-chip-teal'>⚡ Boosted</span>"
+                if item.get("boost_hits", 0) > 0
+                else ""
+            )
+
+            st.markdown(
+                f"""
+                <div class="card-meta-row">
+                    <span class="meta-chip-teal">{badge}</span>
+                    <span class="meta-chip-teal">★ {rank}/10</span>
+                    <span class="meta-chip">📅 {pub}</span>
+                    <span class="meta-chip">{plat} · {src}</span>
+                    {boost_html}
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
             eng = []
             if item.get("stars", 0) > 0:
@@ -30,7 +46,7 @@ def render_item_card(item: dict, key_prefix: str, services, active_provider: str
             if item.get("comments", 0) > 0:
                 eng.append(f"💬 **{item['comments']:,}**")
             if eng:
-                st.caption("  |  ".join(eng))
+                st.caption("  ·  ".join(eng))
 
             tags = [t.strip() for t in (item.get("tags") or "").split(",") if t.strip()]
             if tags:
@@ -60,4 +76,8 @@ def render_item_card(item: dict, key_prefix: str, services, active_provider: str
                         st.rerun()
 
         st.markdown(item["summary"])
-        st.info(f"**Why it matters:** {item['why_it_matters']}")
+        why_escaped = html.escape(str(item["why_it_matters"]))
+        st.markdown(
+            f"<div class='why-box'><strong style='color:#2DD4BF;'>Why it matters:</strong> {why_escaped}</div>",
+            unsafe_allow_html=True,
+        )

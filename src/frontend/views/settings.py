@@ -3,14 +3,92 @@ import streamlit as st
 
 
 def render_settings_view(services, cfg: dict, provider: str):
-    sub_prefs, sub_rank, sub_persona, sub_evals = st.tabs(
+    st.markdown(
+        """
+        <div class="distill-header">
+            <div>
+                <h2 class="distill-title">Settings</h2>
+                <div class="distill-subtitle">Configure LLM provider, ingestion tuning, keyword filters, ranking weights, persona, and evaluations.</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    sub_model, sub_prefs, sub_rank, sub_persona, sub_evals = st.tabs(
         [
+            "🎛️ Model & Tuning",
             "🎯 Topics & Keywords",
             "⚖️ Ranking Weights",
             "🧠 Semantic Persona",
-            "🧪 LLM-as-a-Judge Evals",
+            "🧪 Evals",
         ]
     )
+
+    with sub_model:
+        st.subheader("Model Provider & Feed Tuning")
+        prov_opts = services.llm.get_dynamic_providers()
+        prov_keys = [p[0] for p in prov_opts]
+        prov_labels = {p[0]: p[1] for p in prov_opts}
+        cur_idx = (
+            prov_keys.index(cfg["provider"]) if cfg["provider"] in prov_keys else 0
+        )
+
+        sel_provider = st.selectbox(
+            "Active Model Provider",
+            prov_keys,
+            index=cur_idx,
+            format_func=lambda k: prov_labels[k],
+        )
+
+        st.divider()
+        c1, c2 = st.columns(2)
+        min_score = c1.slider(
+            "Signal Score Threshold", 5.0, 9.5, float(cfg["min_score"]), 0.5
+        )
+        technical_depth = c2.slider(
+            "Technical Depth (1=Exec, 5=Research)", 1, 5, int(cfg["technical_depth"])
+        )
+        novelty_bias = c1.slider(
+            "Novelty vs. Popularity Bias",
+            0.0,
+            1.0,
+            float(cfg.get("novelty_bias", 0.65)),
+            0.05,
+        )
+        trust_weight = c2.slider(
+            "Source Trust Weight", 0.0, 1.0, float(cfg["trust_weight"]), 0.05
+        )
+        dedup_threshold = c1.slider(
+            "Dedup Strictness (lower=stricter)",
+            0.10,
+            0.45,
+            float(cfg["dedup_threshold"]),
+            0.02,
+        )
+        max_per_source = c2.slider(
+            "Max Raw Items / Source", 1, 8, int(cfg["max_per_source"])
+        )
+        skip_self_eval = st.toggle(
+            "⚡ Fast Sync (Skip Self-Eval Loop)", value=bool(cfg["skip_self_eval"])
+        )
+
+        if st.button("💾 Save Model & Tuning", type="primary"):
+            cfg.update(
+                {
+                    "provider": sel_provider,
+                    "min_score": min_score,
+                    "technical_depth": technical_depth,
+                    "novelty_bias": novelty_bias,
+                    "trust_weight": trust_weight,
+                    "dedup_threshold": dedup_threshold,
+                    "max_per_source": max_per_source,
+                    "skip_self_eval": skip_self_eval,
+                }
+            )
+            services.repo.sqlite.save_user_settings(cfg)
+            st.success("Model provider & tuning sliders saved!")
+            st.rerun()
 
     with sub_prefs:
         st.subheader("Topics & Keyword Controls")

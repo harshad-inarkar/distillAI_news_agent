@@ -2,6 +2,14 @@ import time
 
 import streamlit as st
 
+NAV_ITEMS = [
+    ("Feed", "🔥  Feed"),
+    ("Ask DistillAI", "✨  Ask DistillAI"),
+    ("Topics", "🗂️  Topics"),
+    ("Sources", "📡  Sources"),
+    ("Settings", "⚙️  Settings"),
+]
+
 
 def _build_runtime_settings(c: dict) -> dict:
     no_filter = c["filter_mode"] == "No Filters (All AI Signal)"
@@ -27,75 +35,48 @@ def _build_runtime_settings(c: dict) -> dict:
 
 
 def render_sidebar(services, cfg: dict) -> str:
+    if "active_page" not in st.session_state:
+        st.session_state.active_page = "Feed"
+
+    provider = cfg["provider"]
+
     with st.sidebar:
-        st.title("⚡ DistillAI")
-        st.caption("Autonomous AI Signal & News Agent")
-
-        prov_opts = services.llm.get_dynamic_providers()
-        prov_keys = [p[0] for p in prov_opts]
-        prov_labels = {p[0]: p[1] for p in prov_opts}
-        cur_idx = (
-            prov_keys.index(cfg["provider"]) if cfg["provider"] in prov_keys else 0
-        )
-        provider = st.selectbox(
-            "Model Provider",
-            prov_keys,
-            index=cur_idx,
-            format_func=lambda k: prov_labels[k],
+        st.markdown(
+            """
+            <div style="padding: 0.2rem 0 0.8rem 0;">
+                <div style="font-size:1.35rem;font-weight:700;color:#E6EDF3;letter-spacing:-0.02em;">
+                    ⚡ Distill<span style="color:#2DD4BF;">AI</span>
+                </div>
+                <div style="font-size:0.78rem;color:#8B949E;margin-top:2px;">
+                    Autonomous AI Signal Agent
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
 
-        with st.expander("🎛️ Feed Tuning Sliders", expanded=True):
-            min_score = st.slider(
-                "Signal Score Threshold", 5.0, 9.5, float(cfg["min_score"]), 0.5
-            )
-            technical_depth = st.slider(
-                "Technical Depth (1=Exec, 5=Research)",
-                1,
-                5,
-                int(cfg["technical_depth"]),
-            )
-            novelty_bias = st.slider(
-                "Novelty vs. Popularity Bias",
-                0.0,
-                1.0,
-                float(cfg.get("novelty_bias", 0.65)),
-                0.05,
-            )
-            trust_weight = st.slider(
-                "Source Trust Weight", 0.0, 1.0, float(cfg["trust_weight"]), 0.05
-            )
-            dedup_threshold = st.slider(
-                "Dedup Strictness (lower=stricter)",
-                0.10,
-                0.45,
-                float(cfg["dedup_threshold"]),
-                0.02,
-            )
-            max_per_source = st.slider(
-                "Max Raw Items / Source", 1, 8, int(cfg["max_per_source"])
-            )
-            skip_self_eval = st.toggle(
-                "⚡ Fast Sync (Skip Self-Eval Loop)", value=bool(cfg["skip_self_eval"])
-            )
+        # Vertical navigation
+        for page_key, label in NAV_ITEMS:
+            is_active = st.session_state.active_page == page_key
+            if st.button(
+                label,
+                key=f"nav_{page_key}",
+                type="primary" if is_active else "secondary",
+                use_container_width=True,
+            ):
+                st.session_state.active_page = page_key
+                st.rerun()
 
-        updates = {
-            "provider": provider,
-            "min_score": min_score,
-            "technical_depth": technical_depth,
-            "novelty_bias": novelty_bias,
-            "trust_weight": trust_weight,
-            "dedup_threshold": dedup_threshold,
-            "max_per_source": max_per_source,
-            "skip_self_eval": skip_self_eval,
-        }
-        if any(cfg.get(k) != v for k, v in updates.items()):
-            cfg.update(updates)
-            services.repo.sqlite.save_user_settings(cfg)
+        st.divider()
 
-        if st.button("🔄 Run Agent Sync", type="primary", use_container_width=True):
+        if st.button(
+            "🔄  Run Agent Sync",
+            key="sidebar_sync_btn",
+            use_container_width=True,
+        ):
             t0 = time.time()
             status = st.empty()
-            status.info("Fetching active platforms in parallel...")
+            status.info("Fetching active platforms...")
             raw_items, report = services.ingestor.fetch_all(
                 max_per_source=cfg["max_per_source"],
                 block_keywords=cfg.get("block_keywords", ""),
@@ -157,24 +138,24 @@ def render_sidebar(services, cfg: dict) -> str:
                     f"Scanned {len(raw_items)} in {elapsed}s → Kept {kept} · Failed {failed}"
                 )
             else:
-                st.success(
-                    f"Scanned {len(raw_items)} in {elapsed}s → Kept {kept} high-signal items."
-                )
+                st.success(f"Synced {kept}/{len(raw_items)} signals in {elapsed}s.")
 
+        # Compact system footer
         persona_rules = services.repo.sqlite.get_persona_rules()
         rule_cnt = (
             len([ln for ln in persona_rules.splitlines() if ln.strip()])
             if persona_rules
             else 0
         )
-        st.divider()
         st.caption(
-            f"🧠 **Semantic Persona:** `{rule_cnt} active rules` *(edit in Settings)*"
+            f"Provider: `{provider}`\n\n"
+            f"Threshold: `{cfg['min_score']}/10` · Persona: `{rule_cnt} rules`"
         )
+
         if st.session_state.get("last_fetch_report"):
-            with st.expander("📋 Last Sync Report", expanded=False):
+            with st.expander("Last Sync Report", expanded=False):
                 for sname, stat in st.session_state.last_fetch_report.items():
                     icon = "✅" if stat.startswith("OK") else "⚠️"
                     st.caption(f"{icon} **{sname}**: {stat}")
 
-    return provider
+    return st.session_state.active_page
