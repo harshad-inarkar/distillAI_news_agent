@@ -1,0 +1,26 @@
+curated_topics = [
+    "Agentic AI & LangGraph",
+    "Open-Weight LLMs",
+    "Inference & vLLM / Quantization",
+    "RAG & Memory",
+    "Benchmarks & Evals",
+    "Multimodal & Vision",
+    "AI Research (NeurIPS/ICML)",
+    "Developer Tools & GitHub Repos",
+    "Product Launches",
+    "AI Safety & Alignment",
+]
+
+[resource_icons]
+Paper = "📄 Paper"
+Repo = "💻 Repo"
+Model = "🤖 Model"
+News = "📰 News"
+Discussion = "💬 Discussion"
+Blog = "✍️ Blog"
+
+[category_hints]
+"🏢 Company / Lab" = ["openai", "anthropic", "google", "deepmind", "meta", "nvidia", "microsoft", "aws", "amazon", "amd", "cisco", "huggingface", "hugging face", "qwen", "alibaba", "deepseek", "mistral", "xai", "unsloth", "thinkingmachines", "thunderphone", "runanywhere", "dognosis"]
+"🇮🇳 Indian AI" = ["bharatgen", "bharatgenai", "patram", "shrutam", "sarvam", "sarvamai", "indiaai", "ai4bharat", "hindi", "indic", "tribal", "adi vaani", "bharat", "bengaluru"]
+"🛠️ Tool / Engine" = ["vllm", "langgraph", "langchain", "llama.cpp", "ollama", "sglang", "trnrt", "tensorrt", "transformers", "safetensors", "gguf", "espnet", "datasette", "chromadb", "pytorch", "triton", "cuda", "trainium", "trainium3", "peft", "lora", "nki", "github"]
+"🧠 Concept" = ["agent", "rag", "memory", "vision", "multimodal", "image", "video", "ocr", "3d", "speech", "audio", "asr", "voice", "moe", "quantization", "inference", "benchmark", "eval", "safety", "alignment", "superposition", "policy", "tokenisation", "tokenization", "transfer learning", "autoencoder", "neural", "transformer", "open-weight", "open weight", "open-source", "llm", "vlm", "v-jepa", "time series", "continuous-time"]

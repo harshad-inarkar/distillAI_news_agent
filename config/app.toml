@@ -1,0 +1,61 @@
+[paths]
+data_dir = "data"
+sqlite_db = "data/distillai.db"
+chroma_dir = "data/chroma_store"
+eval_cache = "data/synthetic_eval_dataset.json"
+
+[agent]
+persona_refresh_every = 5
+rag_max_distance = 0.72
+rag_n_results = 5
+arxiv_throttle_sec = 3.2
+ingest_max_workers = 6
+batch_concurrency = 6
+centroid_max_boost = 1.2
+
+[llm]
+default_provider = "kaggle_vllm"
+fast_max_tokens = 350
+smart_max_tokens = 900
+gemini_fast_model = "gemini-3.5-flash-lite"
+gemini_smart_model = "gemini-3.8-flash"
+openrouter_fast_model = "nvidia/nemotron-3.5-lightning:free"
+openrouter_smart_model = "google/gemma-4-26b-a4b-it:free"
+kaggle_default_model = "Qwen/Qwen3-8B-AWQ"
+
+[defaults]
+provider = "kaggle_vllm"
+filter_mode = "No Filters (All AI Signal)"
+curated_topics = ["Agentic AI & LangGraph", "Open-Weight LLMs", "Inference & vLLM / Quantization"]
+open_ended_prompt = "Open-weight MoE models, agent evals, and inference speedups."
+boost_keywords = "BharatGen, Patram, vLLM, LangGraph, MoE, open-weight, benchmark"
+block_keywords = "crypto, web3, nft, sponsored, hiring"
+min_score = 6.0
+technical_depth = 3
+novelty_bias = 0.65
+trust_weight = 0.30
+dedup_threshold = 0.22
+max_per_source = 3
+skip_self_eval = true
+w_virality = 0.25
+w_recency = 0.25
+w_research_depth = 0.30
+w_community = 0.20
+
+[timelines]
+Today = 1
+Weekly = 7
+Bi-Weekly = 14
+Monthly = 30
+Quarterly = 90
+All = 3650
+
+[serving]
+model = "Qwen/Qwen3-8B-AWQ"
+api_key = "kaggle-demo-key"
+port = 8000
+max_model_len = 4096
+gpu_mem_util = 0.88
+enable_ngram_spec = true
+refresh_sec = 2
+rolling_window_sec = 15
