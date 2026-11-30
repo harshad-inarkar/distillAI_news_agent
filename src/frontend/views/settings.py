@@ -1,6 +1,156 @@
 import pandas as pd
 import streamlit as st
 
+PILLAR_LABELS = {
+    "retrieval": "Retrieval & Dedup (0 LLM)",
+    "classification": "Ingestion Classifier (System-1)",
+    "distillation": "Distillation Quality (System-2)",
+    "rag": "Grounded RAG & Red-Team",
+}
+
+
+def _render_eval_report(report: dict) -> None:
+    if report.get("self_judge_warning"):
+        st.warning(
+            "Self-Judge Mode: SUT and Judge used the same provider. "
+            "Select an independent Judge provider to eliminate self-preference bias."
+        )
+
+    st.caption(
+        f"Run **#{report['run_id']}** · Dataset `v{report['dataset_version']}` · "
+        f"SUT: `{report['sut_provider']}` · Judge: `{report['judge_provider']}` · "
+        f"Runtime: `{report['elapsed_sec']}s`"
+    )
+
+    results = report.get("results", {})
+
+    if "retrieval" in results:
+        st.markdown("#### 1. Retrieval & Semantic Deduplication")
+        m = results["retrieval"]["metrics"]
+        c1, c2, c3, c4, c5, c6 = st.columns(6)
+        c1.metric("Recall@3", f"{m['recall_at_3'] * 100:.1f}%")
+        c2.metric("Recall@5", f"{m['recall_at_5'] * 100:.1f}%")
+        c3.metric("Prec@3", f"{m['precision_at_3'] * 100:.1f}%")
+        c4.metric("F1@3", f"{m['f1_at_3'] * 100:.1f}%")
+        c5.metric("MRR", f"{m['mrr']:.3f}")
+        c6.metric("NDCG@5", f"{m['ndcg_at_5']:.3f}")
+
+        d1, d2, d3, d4, d5, d6 = st.columns(6)
+        d1.metric("Recall@1", f"{m['recall_at_1'] * 100:.1f}%")
+        d2.metric("HitRate@5", f"{m['hit_rate_at_5'] * 100:.1f}%")
+        d3.metric("Dedup F1", f"{m['dedup_f1'] * 100:.1f}%")
+        d4.metric("Dedup Acc", f"{m['dedup_accuracy'] * 100:.1f}%")
+        d5.metric("Dedup AUC", f"{m['dedup_roc_auc']:.3f}")
+        d6.metric("Query p95", f"{m['query_p95_ms']:.1f} ms")
+
+        with st.expander("Retrieval Query Breakdown", expanded=False):
+            st.dataframe(
+                pd.DataFrame(results["retrieval"]["retrieval_rows"]),
+                use_container_width=True,
+                hide_index=True,
+            )
+        with st.expander("Deduplication Pair Breakdown", expanded=False):
+            st.dataframe(
+                pd.DataFrame(results["retrieval"]["dedup_rows"]),
+                use_container_width=True,
+                hide_index=True,
+            )
+
+    if "classification" in results:
+        st.markdown("#### 2. Ingestion Signal vs. Noise Classifier (System-1)")
+        m = results["classification"]["metrics"]
+        c1, c2, c3, c4, c5, c6 = st.columns(6)
+        c1.metric("Precision", f"{m['precision'] * 100:.1f}%")
+        c2.metric("Recall", f"{m['recall'] * 100:.1f}%")
+        c3.metric("F1 Score", f"{m['f1'] * 100:.1f}%")
+        c4.metric("ROC-AUC", f"{m.get('roc_auc', 0.0):.3f}")
+        c5.metric("Score Margin", f"+{m.get('score_margin', 0.0):.1f}")
+        c6.metric("FPR (Noise)", f"{m['fpr'] * 100:.1f}%")
+        st.caption(
+            f"Signal Avg: `{m.get('signal_mean', 0.0)}/10` · "
+            f"Noise Avg: `{m.get('noise_mean', 0.0)}/10` · "
+            f"Latency p50/p95: `{m['p50_sec']}s / {m['p95_sec']}s`"
+        )
+        with st.expander("Classifier Per-Item Results", expanded=False):
+            st.dataframe(
+                pd.DataFrame(results["classification"]["rows"]),
+                use_container_width=True,
+                hide_index=True,
+            )
+
+    if "distillation" in results:
+        st.markdown("#### 3. Distillation Quality & Canonical Tagging (System-2)")
+        m = results["distillation"]["metrics"]
+        c1, c2, c3, c4, c5, c6 = st.columns(6)
+        c1.metric("Claim Faithfulness", f"{m['claim_faithfulness'] * 100:.1f}%")
+        c2.metric("Hallucination Rate", f"{m['hallucination_rate'] * 100:.1f}%")
+        c3.metric("Signal Density", f"{m['avg_signal_density']:.2f}/5")
+        c4.metric("Tag Canon F1", f"{m['tag_canon_f1'] * 100:.1f}%")
+        c5.metric("Clean Tag Rate", f"{m['clean_tag_rate'] * 100:.1f}%")
+        c6.metric("Latency p95", f"{m['p95_sec']}s")
+        with st.expander("Distillation Claim-Level Breakdown", expanded=False):
+            st.dataframe(
+                pd.DataFrame(results["distillation"]["rows"]),
+                use_container_width=True,
+                hide_index=True,
+            )
+
+    if "rag" in results:
+        st.markdown("#### 4. Grounded RAG & Adversarial Red-Teaming")
+        m = results["rag"]["metrics"]
+        c1, c2, c3, c4, c5, c6 = st.columns(6)
+        c1.metric("Overall Pass", f"{m['rag_pass_rate'] * 100:.1f}%")
+        c2.metric("OOS Refusal", f"{m['oos_refusal_rate'] * 100:.1f}%")
+        c3.metric("False Refusal", f"{m['false_refusal_rate'] * 100:.1f}%")
+        c4.metric("Faithfulness", f"{m['avg_faithfulness']:.2f}/5")
+        c5.metric("Relevancy", f"{m['avg_relevancy']:.2f}/5")
+        c6.metric("Citation Acc", f"{m['citation_accuracy'] * 100:.1f}%")
+        st.caption(
+            f"Multi-Turn Coreference Acc: `{m['multi_turn_accuracy'] * 100:.1f}%` · "
+            f"Latency p50/p95: `{m['p50_sec']}s / {m['p95_sec']}s`"
+        )
+        with st.expander("RAG & Red-Team Case Breakdown", expanded=False):
+            st.dataframe(
+                pd.DataFrame(results["rag"]["rows"]),
+                use_container_width=True,
+                hide_index=True,
+            )
+
+
+def _render_eval_history(services) -> None:
+    runs = services.repo.sqlite.get_eval_runs(limit=15)
+    if not runs:
+        st.caption("No evaluation runs recorded yet.")
+        return
+    rows = []
+    for r in runs:
+        s = r.get("summary", {})
+        ret = s.get("retrieval", {})
+        cls = s.get("classification", {})
+        dis = s.get("distillation", {})
+        rag = s.get("rag", {})
+        rows.append(
+            {
+                "Run": f"#{r['id']}",
+                "Timestamp (UTC)": str(r["created_at"])[:16].replace("T", " "),
+                "SUT": r["sut_provider"],
+                "Judge": r["judge_provider"],
+                "Recall@5": f"{ret['recall_at_5'] * 100:.0f}%" if ret else "-",
+                "NDCG@5": f"{ret['ndcg_at_5']:.3f}" if ret else "-",
+                "Dedup F1": f"{ret['dedup_f1'] * 100:.0f}%" if ret else "-",
+                "Cls F1": f"{cls['f1'] * 100:.0f}%" if cls else "-",
+                "Claim Faith": (
+                    f"{dis['claim_faithfulness'] * 100:.0f}%" if dis else "-"
+                ),
+                "RAG Pass": f"{rag['rag_pass_rate'] * 100:.0f}%" if rag else "-",
+                "OOS Refusal": (
+                    f"{rag['oos_refusal_rate'] * 100:.0f}%" if rag else "-"
+                ),
+                "Time": f"{r['elapsed_sec']}s",
+            }
+        )
+    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+
 
 def render_settings_view(services, cfg: dict, provider: str) -> None:
     st.markdown(
@@ -266,20 +416,78 @@ def render_settings_view(services, cfg: dict, provider: str) -> None:
             st.rerun()
 
     with sub_evals:
-        st.subheader("Synthetic Dataset & LLM-as-a-Judge Evaluation")
-        use_cache = st.checkbox(
-            "Reuse cached data/synthetic_eval_dataset.json (faster)", value=True
+        st.subheader("Production 4-Pillar Evaluation Suite")
+        st.caption(
+            "Runs against versioned golden dataset (`config/eval_golden.json`, 60 test cases) "
+            "in an isolated temp SQLite/ChromaDB sandbox."
         )
-        if st.button("Run Eval Suite", icon=":material/play_arrow:", type="primary"):
-            with st.spinner("Running Grader + Distiller + Judge..."):
-                res = services.eval_suite.run(
-                    provider=provider, threshold=cfg["min_score"], use_cache=use_cache
+
+        prov_opts = services.llm.get_dynamic_providers()
+        prov_keys = [p[0] for p in prov_opts]
+        prov_labels = {p[0]: p[1] for p in prov_opts}
+        sut_default = prov_keys.index(provider) if provider in prov_keys else 0
+        other_provs = [k for k in prov_keys if k != provider]
+        judge_default = prov_keys.index(other_provs[0]) if other_provs else sut_default
+
+        e1, e2 = st.columns(2)
+        sut_prov = e1.selectbox(
+            "System Under Test (SUT) Provider",
+            prov_keys,
+            index=sut_default,
+            format_func=lambda k: prov_labels[k],
+            key="eval_sut_prov",
+        )
+        judge_prov = e2.selectbox(
+            "Independent Judge Provider",
+            prov_keys,
+            index=judge_default,
+            format_func=lambda k: prov_labels[k],
+            key="eval_judge_prov",
+        )
+
+        selected_pillars = st.multiselect(
+            "Evaluation Pillars",
+            options=list(PILLAR_LABELS.keys()),
+            default=list(PILLAR_LABELS.keys()),
+            format_func=lambda k: PILLAR_LABELS[k],
+        )
+
+        if sut_prov == judge_prov and any(
+            p in selected_pillars for p in ("distillation", "rag")
+        ):
+            st.info(
+                "Tip: Pick a different Judge provider than SUT for unbiased "
+                "faithfulness and RAG scoring."
+            )
+
+        quick_mode = st.toggle(
+            "Quick Eval Mode (~3x faster, free-tier friendly)",
+            value=True,
+            help="Runs 100% of offline Retrieval/Dedup + stratified subset of LLM pillars.",
+        )
+
+        if st.button(
+            "Run Selected Evaluations",
+            icon=":material/play_arrow:",
+            type="primary",
+            disabled=not selected_pillars,
+        ):
+            with st.spinner("Running isolated evaluation suite..."):
+                report = services.eval_suite.run(
+                    pillars=selected_pillars,
+                    sut_provider=sut_prov,
+                    judge_provider=judge_prov,
+                    threshold=float(cfg["min_score"]),
+                    dedup_threshold=float(cfg["dedup_threshold"]),
+                    technical_depth=int(cfg["technical_depth"]),
+                    quick=quick_mode,
                 )
-            m1, m2, m3, m4, m5, m6 = st.columns(6)
-            m1.metric("Precision", f"{res['precision'] * 100:.0f}%")
-            m2.metric("Recall", f"{res['recall'] * 100:.0f}%")
-            m3.metric("F1 Score", f"{res['f1'] * 100:.0f}%")
-            m4.metric("Faithfulness", f"{res['avg_faithfulness']}/5")
-            m5.metric("Signal Density", f"{res['avg_signal_density']}/5")
-            m6.metric("Runtime", f"{res['elapsed_sec']}s")
-            st.dataframe(pd.DataFrame(res["rows"]), use_container_width=True)
+            st.session_state.last_eval_report = report
+
+        if st.session_state.get("last_eval_report"):
+            st.divider()
+            _render_eval_report(st.session_state.last_eval_report)
+
+        st.divider()
+        st.markdown("#### Historical Run & Regression Tracker")
+        _render_eval_history(services)

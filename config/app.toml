@@ -3,6 +3,7 @@ data_dir = "data"
 sqlite_db = "data/distillai.db"
 chroma_dir = "data/chroma_store"
 eval_cache = "data/synthetic_eval_dataset.json"
+eval_golden = "config/eval_golden.json"
 
 [agent]
 persona_refresh_every = 5

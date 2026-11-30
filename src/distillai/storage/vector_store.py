@@ -17,10 +17,14 @@ class ChromaVectorStore:
     """Thread-safe ChromaDB cosine store with automatic HNSW/1032 self-healing."""
 
     def __init__(
-        self, config: AppConfig, fetch_all_items_fn: Callable[[], list[dict[str, Any]]]
+        self,
+        config: AppConfig,
+        fetch_all_items_fn: Callable[[], list[dict[str, Any]]],
+        *,
+        chroma_path: str | None = None,
     ):
         self.config = config
-        self.chroma_path = str(config.chroma_path)
+        self.chroma_path = chroma_path or str(config.chroma_path)
         self._fetch_all_items = fetch_all_items_fn
         self._lock = threading.Lock()
         self._client: Any = None
@@ -35,6 +39,13 @@ class ChromaVectorStore:
             name="feedback_memory", metadata={"hnsw:space": "cosine"}
         )
         return items_col, prefs_col
+
+    def close(self) -> None:
+        with self._lock:
+            if self._client is not None:
+                with contextlib.suppress(Exception):
+                    self._client._system.stop()
+                self._client = None
 
     def _hard_reset(self) -> None:
         if self._client is not None:
@@ -158,40 +169,64 @@ class ChromaVectorStore:
             )
         )
 
-    def is_duplicate(self, title: str, threshold: float) -> bool:
-        def _query(items_col: Any, _: Any) -> bool:
+    def title_min_distance(self, title: str) -> float:
+        def _query(items_col: Any, _: Any) -> float:
             if items_col.count() == 0:
-                return False
+                return 1.0
             res = items_col.query(query_texts=[title], n_results=1)
-            return bool(
-                res["distances"]
-                and res["distances"][0]
-                and res["distances"][0][0] < threshold
-            )
+            dists = res.get("distances")
+            if dists and dists[0]:
+                return float(dists[0][0])
+            return 1.0
 
-        return bool(self._run_with_heal(_query))
+        return float(self._run_with_heal(_query))
 
-    def query_items(
-        self, question: str, n_results: int = 5, max_distance: float = 0.72
-    ) -> list[str]:
-        def _query(items_col: Any, _: Any) -> list[str]:
+    def is_duplicate(self, title: str, threshold: float) -> bool:
+        return self.title_min_distance(title) < threshold
+
+    def query_items_with_ids(
+        self,
+        question: str,
+        n_results: int = 5,
+        max_distance: float | None = None,
+    ) -> list[dict[str, Any]]:
+        def _query(items_col: Any, _: Any) -> list[dict[str, Any]]:
             cnt = items_col.count()
             if cnt == 0:
                 raise RuntimeError("empty_chroma_check")
             res = items_col.query(
                 query_texts=[question],
                 n_results=min(n_results, cnt),
-                include=["documents", "distances"],
+                include=["documents", "distances", "metadatas"],
             )
+            ids = res["ids"][0] if res.get("ids") else []
             docs = res["documents"][0] if res.get("documents") else []
             dists = res["distances"][0] if res.get("distances") else []
-            return [
-                doc
-                for doc, dist in zip(docs, dists, strict=False)
-                if float(dist) <= max_distance
-            ]
+            metas = res["metadatas"][0] if res.get("metadatas") else []
+            hits: list[dict[str, Any]] = []
+            for doc_id, doc, dist, meta in zip(ids, docs, dists, metas, strict=False):
+                d_val = float(dist)
+                if max_distance is not None and d_val > max_distance:
+                    continue
+                hits.append(
+                    {
+                        "id": str(doc_id),
+                        "document": str(doc),
+                        "distance": round(d_val, 4),
+                        "metadata": meta or {},
+                    }
+                )
+            return hits
 
         return self._run_with_heal(_query) or []
+
+    def query_items(
+        self, question: str, n_results: int = 5, max_distance: float = 0.72
+    ) -> list[str]:
+        hits = self.query_items_with_ids(
+            question, n_results=n_results, max_distance=max_distance
+        )
+        return [h["document"] for h in hits]
 
     def get_recent_feedback_context(self, query_text: str, n_results: int = 3) -> str:
         def _query(_: Any, prefs_col: Any) -> Any:

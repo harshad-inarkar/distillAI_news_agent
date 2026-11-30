@@ -11,12 +11,20 @@ from distillai.storage.vector_store import ChromaVectorStore
 class DistillRepository:
     """Facade for SQLite, Chroma, ranking, and topic extraction."""
 
-    def __init__(self, config: AppConfig):
+    def __init__(
+        self,
+        config: AppConfig,
+        *,
+        sqlite_path: str | None = None,
+        chroma_path: str | None = None,
+    ):
         self.config = config
-        self.sqlite = SQLiteStore(config)
+        self.sqlite = SQLiteStore(config, db_path=sqlite_path)
         self.sqlite.init_schema()
         self.vector = ChromaVectorStore(
-            config, fetch_all_items_fn=self.sqlite.get_all_items
+            config,
+            fetch_all_items_fn=self.sqlite.get_all_items,
+            chroma_path=chroma_path,
         )
         self._alias_map: dict[str, str] = {}
         for canonical, aliases in config.topic_aliases.items():
@@ -57,7 +65,7 @@ class DistillRepository:
         "mlops": "MLOps",
     }
 
-    def _normalize_tag(self, raw_tag: str) -> str:
+    def normalize_tag(self, raw_tag: str) -> str:
         cleaned = raw_tag.strip(" \t\n\r\"'`#.,;:")
         cleaned = re.sub(r"[-_/]+", " ", cleaned)
         cleaned = re.sub(r"\s+", " ", cleaned).strip()
@@ -135,7 +143,7 @@ class DistillRepository:
             if topic_filter:
                 tf = topic_filter.lower()
                 norm_tags = {
-                    self._normalize_tag(t).lower()
+                    self.normalize_tag(t).lower()
                     for t in (item.get("tags") or "").split(",")
                     if t.strip()
                 }
@@ -191,7 +199,7 @@ class DistillRepository:
             res_type = it.get("resource_type") or "News"
             seen = set()
             for raw_tag in (it.get("tags") or "").split(","):
-                display = self._normalize_tag(raw_tag)
+                display = self.normalize_tag(raw_tag)
                 if not display:
                     continue
                 key = display.lower()

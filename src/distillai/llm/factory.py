@@ -2,7 +2,7 @@ import json
 import os
 import re
 import time
-from typing import Any, TypeVar
+from typing import Any, TypeVar, get_args, get_origin
 
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_openai import ChatOpenAI
@@ -44,7 +44,11 @@ class LLMFactory:
                 if is_fast
                 else llm_cfg["gemini_smart_model"],
             )
-            kwargs = {} if use_thinking else {"thinking_budget": 0}
+            kwargs = (
+                {"thinking_budget": 0}
+                if (not use_thinking and "gemini" in model.lower())
+                else {}
+            )
             return ChatGoogleGenerativeAI(
                 model=model,
                 google_api_key=os.getenv("GEMINI_API_KEY"),
@@ -110,48 +114,95 @@ class LLMFactory:
         cleaned = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
         return re.sub(r"^<think>\s*", "", cleaned).strip()
 
+    @staticmethod
+    def _parse_retry_delay(err: str, attempt: int) -> float | None:
+        low = err.lower()
+        if "limit: 0" in low or "perday" in low or "per_day" in low:
+            return None
+        match = re.search(r"retry\s*(?:in|after)?\s*([\d.]+)\s*s", err, re.IGNORECASE)
+        if match:
+            return min(65.0, float(match.group(1)) + 2.0)
+        return 15.0 * (attempt + 1)
+
+    @classmethod
+    def _schema_example(cls, schema: type[BaseModel]) -> dict[str, Any]:
+        out: dict[str, Any] = {}
+        for name, field in schema.model_fields.items():
+            ann = field.annotation
+            args = get_args(ann)
+            if (
+                get_origin(ann) is list
+                and args
+                and isinstance(args[0], type)
+                and issubclass(args[0], BaseModel)
+            ):
+                out[name] = [cls._schema_example(args[0])]
+            else:
+                out[name] = field.description or str(ann)
+        return out
+
     def invoke_structured(self, llm: Any, schema: type[T], prompt: str) -> T:
+        example_spec = self._schema_example(schema)
+        last_err: Exception | None = None
+
         for attempt in range(3):
             try:
                 return llm.with_structured_output(schema).invoke(prompt)
             except Exception as e:
+                last_err = e
                 err = str(e)
+                if any(
+                    k in err
+                    for k in ("Error code: 429", "HTTP 429", "RESOURCE_EXHAUSTED")
+                ):
+                    delay = self._parse_retry_delay(err, attempt)
+                    if delay is None or attempt == 2:
+                        print(f"[API ERROR 429] {err[:240]}", flush=True)
+                        raise
+                    print(
+                        f"[Rate Limit 429] Waiting {delay:.0f}s before retry "
+                        f"({attempt + 1}/3)...",
+                        flush=True,
+                    )
+                    time.sleep(delay)
+                    continue
                 if any(
                     k in err for k in ("504", "DEADLINE_EXCEEDED", "503", "UNAVAILABLE")
                 ):
-                    wait = 3 * (attempt + 1)
-                    print(f"[Transient {err[:40]}] Retrying in {wait}s...", flush=True)
-                    time.sleep(wait)
+                    time.sleep(3 * (attempt + 1))
                     continue
                 if any(
                     k in err
-                    for k in (
-                        "Error code: 429",
-                        "HTTP 429",
-                        "RESOURCE_EXHAUSTED",
-                        "Error code: 401",
-                        "Error code: 403",
-                        "Error code: 404",
-                    )
+                    for k in ("Error code: 401", "Error code: 403", "Error code: 404")
                 ):
                     print(f"[API ERROR] {err[:200]}", flush=True)
                     raise
 
                 json_prompt = (
                     f"{prompt}\n\n"
-                    "Return ONLY a compact valid JSON object matching this schema:\n"
-                    f"{json.dumps(schema.model_json_schema())}\n"
+                    "Return ONLY a valid JSON object matching this exact structure:\n"
+                    f"{json.dumps(example_spec, indent=2)}\n"
+                    "Do NOT wrap inside 'properties' or 'schema'. "
                     "No markdown fences, no extra text."
                 )
-                raw = self.strip_thinking(llm.invoke(json_prompt).content)
-                match = re.search(r"\{.*\}", raw, re.DOTALL)
-                if not match:
-                    if attempt < 2:
+                try:
+                    raw = self.strip_thinking(llm.invoke(json_prompt).content)
+                    match = re.search(r"\{.*\}", raw, re.DOTALL)
+                    if not match:
                         continue
-                    raise ValueError(f"Failed to parse JSON: {raw[:200]}") from e
-                return schema.model_validate_json(match.group(0))
+                    data = json.loads(match.group(0))
+                    if (
+                        isinstance(data, dict)
+                        and isinstance(data.get("properties"), dict)
+                        and not (set(schema.model_fields) & set(data))
+                    ):
+                        data = data["properties"]
+                    return schema.model_validate(data)
+                except Exception as parse_err:
+                    last_err = parse_err
+                    continue
 
-        raise TimeoutError("Model failed after 3 attempts.")
+        raise TimeoutError(f"Structured output failed after 3 attempts: {last_err}")
 
     def get_dynamic_providers(self) -> list[tuple[str, str]]:
         opts = []

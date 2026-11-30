@@ -23,6 +23,9 @@ class AppConfig:
         self.sqlite_path = (self.root_dir / paths["sqlite_db"]).resolve()
         self.chroma_path = (self.root_dir / paths["chroma_dir"]).resolve()
         self.eval_cache_path = (self.root_dir / paths["eval_cache"]).resolve()
+        self.eval_golden_path = (
+            self.root_dir / paths.get("eval_golden", "config/eval_golden.json")
+        ).resolve()
         self.data_dir.mkdir(parents=True, exist_ok=True)
 
     @property

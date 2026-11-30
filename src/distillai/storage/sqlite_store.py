@@ -11,11 +11,11 @@ from distillai.config import AppConfig
 
 
 class SQLiteStore:
-    """Thread-safe SQLite WAL store for sources, items, votes, and settings."""
+    """Thread-safe SQLite WAL store for sources, items, votes, settings, and evals."""
 
-    def __init__(self, config: AppConfig):
+    def __init__(self, config: AppConfig, *, db_path: str | None = None):
         self.config = config
-        self.db_path = str(config.sqlite_path)
+        self.db_path = db_path or str(config.sqlite_path)
         self._lock = threading.Lock()
 
     def _connect(self) -> sqlite3.Connection:
@@ -72,6 +72,20 @@ class SQLiteStore:
                 CREATE TABLE IF NOT EXISTS meta (
                     key TEXT PRIMARY KEY,
                     value TEXT
+                )
+            """)
+            c.execute("""
+                CREATE TABLE IF NOT EXISTS eval_runs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    created_at TEXT,
+                    dataset_version TEXT,
+                    sut_provider TEXT,
+                    judge_provider TEXT,
+                    pillars TEXT,
+                    threshold REAL,
+                    elapsed_sec REAL,
+                    summary_json TEXT,
+                    details_json TEXT
                 )
             """)
 
@@ -376,3 +390,64 @@ class SQLiteStore:
             ).fetchall()
             conn.close()
         return [dict(r) for r in rows]
+
+    def save_eval_run(
+        self,
+        *,
+        dataset_version: str,
+        sut_provider: str,
+        judge_provider: str,
+        pillars: list[str],
+        threshold: float,
+        elapsed_sec: float,
+        summary: dict[str, Any],
+        details: dict[str, Any],
+    ) -> int:
+        now_iso = datetime.now(UTC).isoformat()
+        with self._lock:
+            conn = self._connect()
+            cur = conn.execute(
+                """
+                INSERT INTO eval_runs
+                (created_at, dataset_version, sut_provider, judge_provider,
+                 pillars, threshold, elapsed_sec, summary_json, details_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    now_iso,
+                    dataset_version,
+                    sut_provider,
+                    judge_provider,
+                    ",".join(pillars),
+                    float(threshold),
+                    float(elapsed_sec),
+                    json.dumps(summary),
+                    json.dumps(details),
+                ),
+            )
+            run_id = int(cur.lastrowid or 0)
+            conn.commit()
+            conn.close()
+        return run_id
+
+    def get_eval_runs(self, limit: int = 20) -> list[dict[str, Any]]:
+        with self._lock:
+            conn = self._connect()
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                "SELECT id, created_at, dataset_version, sut_provider, "
+                "judge_provider, pillars, threshold, elapsed_sec, summary_json "
+                "FROM eval_runs ORDER BY id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            conn.close()
+        out: list[dict[str, Any]] = []
+        for r in rows:
+            rec = dict(r)
+            raw_sum = rec.pop("summary_json", "{}")
+            try:
+                rec["summary"] = json.loads(raw_sum) if raw_sum else {}
+            except Exception:
+                rec["summary"] = {}
+            out.append(rec)
+        return out

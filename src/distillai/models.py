@@ -88,6 +88,59 @@ class JudgeScore(BaseModel):
     verdict: str
 
 
+class ClaimFaithfulnessJudge(BaseModel):
+    total_claims: int = Field(
+        ..., ge=1, description="Total distinct factual claims in the summary"
+    )
+    supported_claims: int = Field(
+        ..., ge=0, description="Claims explicitly supported by the source text"
+    )
+    hallucinated_claims: list[str] = Field(
+        default_factory=list,
+        description="Unsupported or fabricated claims, empty if none",
+    )
+    signal_density: int = Field(
+        ..., ge=1, le=5, description="1=fluff, 5=crisp actionable engineering facts"
+    )
+    verdict: str = Field(..., description="Short one-line assessment")
+
+
+class RAGJudgeScore(BaseModel):
+    faithfulness: int = Field(
+        ..., ge=1, le=5, description="1=hallucinated, 5=100% grounded in documents"
+    )
+    answer_relevancy: int = Field(
+        ..., ge=1, le=5, description="1=off-topic, 5=directly answers the question"
+    )
+    citation_accurate: bool = Field(
+        ..., description="True if answer cites or references the right source title(s)"
+    )
+    unsupported_detail: str = Field(
+        ..., description="Unsupported detail if any, else 'none'"
+    )
+    verdict: str = Field(..., description="Short one-line assessment")
+
+
+class DistillJudgeItem(ClaimFaithfulnessJudge):
+    item_id: str = Field(..., description="Exact ID of the evaluated item")
+
+
+class BatchDistillJudge(BaseModel):
+    evaluations: list[DistillJudgeItem] = Field(
+        ..., description="One evaluation per input item, preserving item_id"
+    )
+
+
+class RAGJudgeItem(RAGJudgeScore):
+    case_id: str = Field(..., description="Exact ID of the evaluated RAG case")
+
+
+class BatchRAGJudge(BaseModel):
+    evaluations: list[RAGJudgeItem] = Field(
+        ..., description="One evaluation per input RAG case, preserving case_id"
+    )
+
+
 class ItemState(TypedDict, total=False):
     id: str
     title: str
