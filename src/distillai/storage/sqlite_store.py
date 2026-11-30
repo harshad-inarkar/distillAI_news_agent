@@ -74,44 +74,6 @@ class SQLiteStore:
                 )
             """)
 
-            # Safe column migrations for legacy DBs
-            src_cols = {
-                row[1] for row in c.execute("PRAGMA table_info(sources)").fetchall()
-            }
-            if "platform" not in src_cols:
-                c.execute(
-                    "ALTER TABLE sources ADD COLUMN platform TEXT DEFAULT 'Other'"
-                )
-
-            item_cols = {
-                row[1] for row in c.execute("PRAGMA table_info(items)").fetchall()
-            }
-            for col, col_def in [
-                ("platform", "TEXT DEFAULT 'Other'"),
-                ("resource_type", "TEXT DEFAULT 'News'"),
-                ("research_depth_score", "REAL DEFAULT 5.0"),
-                ("virality_score", "REAL DEFAULT 5.0"),
-                ("community_score", "REAL DEFAULT 5.0"),
-                ("upvotes", "INTEGER DEFAULT 0"),
-                ("stars", "INTEGER DEFAULT 0"),
-                ("likes", "INTEGER DEFAULT 0"),
-                ("downloads", "INTEGER DEFAULT 0"),
-                ("comments", "INTEGER DEFAULT 0"),
-                ("feedback_at", "REAL DEFAULT 0"),
-                ("published_at", "TEXT"),
-            ]:
-                if col not in item_cols:
-                    c.execute(f"ALTER TABLE items ADD COLUMN {col} {col_def}")
-
-            c.execute(
-                "UPDATE items SET published_at = created_at "
-                "WHERE published_at IS NULL OR published_at = ''"
-            )
-
-            # Seed/sync TOML sources cleanly (v4 migration)
-            migrated_v4 = c.execute(
-                "SELECT value FROM meta WHERE key='platform_scope_v4'"
-            ).fetchone()
             src_tuples = [
                 (
                     s["name"],
@@ -124,42 +86,12 @@ class SQLiteStore:
                 )
                 for s in self.config.default_sources
             ]
-            if not migrated_v4:
-                c.execute("UPDATE sources SET active = 0")
-                c.execute(
-                    "DELETE FROM sources WHERE name IN ("
-                    "'NeurIPS 2026 (OpenReview)', "
-                    "'ICML 2026 (OpenReview)', "
-                    "'OpenReview (ICML/NeurIPS)', "
-                    "'LMSYS / Arena Benchmarks')"
-                )
-                for tup in src_tuples:
-                    c.execute(
-                        """
-                        INSERT INTO sources (
-                            name, platform, source_type, url,
-                            category, trust_score, active
-                        )
-                        VALUES (?, ?, ?, ?, ?, ?, ?)
-                        ON CONFLICT(name) DO UPDATE SET
-                            platform=excluded.platform,
-                            source_type=excluded.source_type,
-                            url=excluded.url,
-                            category=excluded.category,
-                            active=excluded.active
-                        """,
-                        tup,
-                    )
-                c.execute(
-                    "REPLACE INTO meta (key, value) VALUES ('platform_scope_v4', '1')"
-                )
-            else:
-                c.executemany(
-                    "INSERT OR IGNORE INTO sources "
-                    "(name, platform, source_type, url, category, "
-                    "trust_score, active) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    src_tuples,
-                )
+            c.executemany(
+                "INSERT OR IGNORE INTO sources "
+                "(name, platform, source_type, url, category, "
+                "trust_score, active) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                src_tuples,
+            )
 
             c.execute(
                 "INSERT OR IGNORE INTO meta (key, value) VALUES ('persona_rules', '')"

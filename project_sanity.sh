@@ -26,7 +26,7 @@ for path in files:
 PY
 
 echo "=== 4/4 Running package & config smoke check ==="
-PYTHONPATH="src:." python3 - <<'PY'
+python3 - <<'PY'
 from distillai.config import AppConfig
 from distillai.llm.factory import LLMFactory
 

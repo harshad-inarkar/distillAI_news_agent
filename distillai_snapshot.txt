@@ -1,0 +1,4143 @@
+
+============================================================
+FILE: .env.example
+============================================================
+LLM_PROVIDER=kaggle_vllm
+
+# Kaggle vLLM (copied from serving/kaggle/vllm_server.py dashboard)
+KAGGLE_FAST_URL=https://your-tunnel.trycloudflare.com/v1
+KAGGLE_SMART_URL=https://your-tunnel.trycloudflare.com/v1
+KAGGLE_FAST_MODEL=Qwen/Qwen3-8B-AWQ
+KAGGLE_SMART_MODEL=Qwen/Qwen3-8B-AWQ
+KAGGLE_API_KEY=kaggle-demo-key
+
+# Optional Cloud Providers
+GEMINI_API_KEY=
+GEMINI_FAST_MODEL=gemini-3.5-flash-lite
+GEMINI_SMART_MODEL=gemini-3.8-flash
+
+OPENROUTER_API_KEY=
+OPENROUTER_FAST_MODEL=nvidia/nemotron-3.5-lightning:free
+OPENROUTER_SMART_MODEL=google/gemma-4-26b-a4b-it:free
+
+# Optional GitHub token (raises Search API rate limit)
+GITHUB_TOKEN=
+
+============================================================
+FILE: .gitignore
+============================================================
+# Environment & secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python build & caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Runtime data, databases & logs
+data/*
+!data/.gitkeep
+*.db
+*.db-wal
+*.db-shm
+chroma_store/
+synthetic_eval_dataset.json
+*.log
+cloudflared
+
+============================================================
+FILE: config/app.toml
+============================================================
+[paths]
+data_dir = "data"
+sqlite_db = "data/distillai.db"
+chroma_dir = "data/chroma_store"
+eval_cache = "data/synthetic_eval_dataset.json"
+
+[agent]
+persona_refresh_every = 5
+rag_max_distance = 0.72
+rag_n_results = 5
+arxiv_throttle_sec = 3.2
+ingest_max_workers = 6
+batch_concurrency = 6
+centroid_max_boost = 1.2
+
+[llm]
+default_provider = "kaggle_vllm"
+fast_max_tokens = 350
+smart_max_tokens = 900
+gemini_fast_model = "gemini-3.5-flash-lite"
+gemini_smart_model = "gemini-3.8-flash"
+openrouter_fast_model = "nvidia/nemotron-3.5-lightning:free"
+openrouter_smart_model = "google/gemma-4-26b-a4b-it:free"
+kaggle_default_model = "Qwen/Qwen3-8B-AWQ"
+
+[defaults]
+provider = "kaggle_vllm"
+filter_mode = "No Filters (All AI Signal)"
+curated_topics = ["Agentic AI & LangGraph", "Open-Weight LLMs", "Inference & vLLM / Quantization"]
+open_ended_prompt = "Open-weight MoE models, agent evals, and inference speedups."
+boost_keywords = "BharatGen, Patram, vLLM, LangGraph, MoE, open-weight, benchmark"
+block_keywords = "crypto, web3, nft, sponsored, hiring"
+min_score = 6.0
+technical_depth = 3
+novelty_bias = 0.65
+trust_weight = 0.30
+dedup_threshold = 0.22
+max_per_source = 3
+skip_self_eval = true
+w_virality = 0.25
+w_recency = 0.25
+w_research_depth = 0.30
+w_community = 0.20
+
+[timelines]
+Today = 1
+Weekly = 7
+Bi-Weekly = 14
+Monthly = 30
+Quarterly = 90
+All = 3650
+
+[serving]
+model = "Qwen/Qwen3-8B-AWQ"
+api_key = "kaggle-demo-key"
+port = 8000
+max_model_len = 4096
+gpu_mem_util = 0.88
+enable_ngram_spec = true
+refresh_sec = 2
+rolling_window_sec = 15
+
+============================================================
+FILE: config/sources.toml
+============================================================
+supported_platforms = [
+    "arXiv",
+    "ICML & NeurIPS",
+    "GitHub",
+    "Hugging Face",
+    "Reddit",
+    "Hacker News",
+    "Indian Sovereign AI",
+    "Medium",
+    "Substack",
+    "LinkedIn",
+    "Google News",
+]
+
+[[sources]]
+name = "arXiv cs.AI / cs.CL / cs.LG"
+platform = "arXiv"
+source_type = "rss"
+url = "https://rss.arxiv.org/rss/cs.AI+cs.CL+cs.LG"
+category = "Papers"
+trust_score = 0.88
+active = 1
+
+[[sources]]
+name = "NeurIPS Papers (OpenAlex)"
+platform = "ICML & NeurIPS"
+source_type = "openalex"
+url = "https://api.openalex.org/works?search=NeurIPS&filter=publication_year:2025|2026,has_abstract:true&sort=publication_date:desc&per-page=10"
+category = "Papers"
+trust_score = 0.94
+active = 1
+
+[[sources]]
+name = "ICML Papers (OpenAlex)"
+platform = "ICML & NeurIPS"
+source_type = "openalex"
+url = "https://api.openalex.org/works?search=ICML&filter=publication_year:2025|2026,has_abstract:true&sort=publication_date:desc&per-page=10"
+category = "Papers"
+trust_score = 0.94
+active = 1
+
+[[sources]]
+name = "GitHub Trending AI & LLM Repos"
+platform = "GitHub"
+source_type = "github"
+url = "https://api.github.com/search/repositories?q=llm+OR+ai-agent+stars:%3E100&sort=updated&order=desc&per_page=10"
+category = "Repos"
+trust_score = 0.85
+active = 1
+
+[[sources]]
+name = "Hugging Face Daily Papers"
+platform = "Hugging Face"
+source_type = "hf_papers"
+url = "https://huggingface.co/api/daily_papers"
+category = "Papers"
+trust_score = 0.92
+active = 1
+
+[[sources]]
+name = "Hugging Face Blog"
+platform = "Hugging Face"
+source_type = "rss"
+url = "https://huggingface.co/blog/feed.xml"
+category = "Releases"
+trust_score = 0.90
+active = 1
+
+[[sources]]
+name = "HF Models: Global Trending"
+platform = "Hugging Face"
+source_type = "hf_models"
+url = "https://huggingface.co/api/models?sort=trendingScore&direction=-1&limit=10"
+category = "Releases"
+trust_score = 0.88
+active = 1
+
+[[sources]]
+name = "Reddit r/LocalLLaMA"
+platform = "Reddit"
+source_type = "rss"
+url = "https://news.google.com/rss/search?q=site:reddit.com/r/LocalLLaMA&hl=en-US&gl=US&ceid=US:en"
+category = "Community"
+trust_score = 0.80
+active = 1
+
+[[sources]]
+name = "Reddit r/MachineLearning"
+platform = "Reddit"
+source_type = "rss"
+url = "https://news.google.com/rss/search?q=site:reddit.com/r/MachineLearning&hl=en-US&gl=US&ceid=US:en"
+category = "Community"
+trust_score = 0.82
+active = 1
+
+[[sources]]
+name = "Hacker News AI & LLM"
+platform = "Hacker News"
+source_type = "hn"
+url = "https://hn.algolia.com/api/v1/search_by_date?query=LLM+OR+AI+OR+benchmark+OR+vLLM&tags=story&hitsPerPage=10"
+category = "Community"
+trust_score = 0.80
+active = 1
+
+[[sources]]
+name = "BharatGen (HF Models)"
+platform = "Indian Sovereign AI"
+source_type = "hf_models"
+url = "https://huggingface.co/api/models?author=bharatgenai&sort=lastModified&direction=-1&limit=5"
+category = "Releases"
+trust_score = 0.95
+active = 1
+
+[[sources]]
+name = "Sarvam AI (HF Models)"
+platform = "Indian Sovereign AI"
+source_type = "hf_models"
+url = "https://huggingface.co/api/models?author=sarvamai&sort=lastModified&direction=-1&limit=5"
+category = "Releases"
+trust_score = 0.92
+active = 1
+
+[[sources]]
+name = "Analytics India Magazine (AIM)"
+platform = "Indian Sovereign AI"
+source_type = "rss"
+url = "https://analyticsindiamag.com/feed/"
+category = "Launches"
+trust_score = 0.85
+active = 1
+
+# Disabled by default
+[[sources]]
+name = "Medium: Artificial Intelligence"
+platform = "Medium"
+source_type = "rss"
+url = "https://medium.com/feed/tag/artificial-intelligence"
+category = "Blogs"
+trust_score = 0.65
+active = 0
+
+[[sources]]
+name = "Substack: Ahead of AI (Raschka)"
+platform = "Substack"
+source_type = "rss"
+url = "https://magazine.sebastianraschka.com/feed"
+category = "Blogs"
+trust_score = 0.90
+active = 0
+
+[[sources]]
+name = "Substack: Latent Space"
+platform = "Substack"
+source_type = "rss"
+url = "https://latent.space/feed"
+category = "Blogs"
+trust_score = 0.88
+active = 0
+
+[[sources]]
+name = "LinkedIn AI Pulse (Bridge)"
+platform = "LinkedIn"
+source_type = "rss"
+url = "https://news.google.com/rss/search?q=site:linkedin.com/pulse+LLM+OR+%22AI+Agent%22&hl=en-US&gl=US&ceid=US:en"
+category = "Community"
+trust_score = 0.60
+active = 0
+
+[[sources]]
+name = "Google News: India & Open-Weight AI"
+platform = "Google News"
+source_type = "rss"
+url = "https://news.google.com/rss/search?q=BharatGen+OR+Patram+OR+Sarvam+AI+OR+%22open-weight%22+LLM&hl=en-IN&gl=IN&ceid=IN:en"
+category = "Launches"
+trust_score = 0.80
+active = 0
+
+[platform_templates]
+arXiv = { source_type = "rss", category = "Papers", url = "https://rss.arxiv.org/rss/cs.CV" }
+"ICML & NeurIPS" = { source_type = "openalex", category = "Papers", url = "https://api.openalex.org/works?search=ICLR&filter=publication_year:2025|2026,has_abstract:true&sort=publication_date:desc&per-page=10" }
+GitHub = { source_type = "github", category = "Repos", url = "https://api.github.com/search/repositories?q=rag+OR+vllm+stars:%3E100&sort=updated&order=desc&per_page=10" }
+"Hugging Face" = { source_type = "hf_models", category = "Releases", url = "https://huggingface.co/api/models?author=Qwen&sort=lastModified&direction=-1&limit=5" }
+Reddit = { source_type = "rss", category = "Community", url = "https://news.google.com/rss/search?q=site:reddit.com/r/artificial&hl=en-US&gl=US&ceid=US:en" }
+"Hacker News" = { source_type = "hn", category = "Community", url = "https://hn.algolia.com/api/v1/search_by_date?query=vLLM+OR+CUDA&tags=story&hitsPerPage=10" }
+"Indian Sovereign AI" = { source_type = "rss", category = "Launches", url = "https://analyticsindiamag.com/feed/" }
+Medium = { source_type = "rss", category = "Blogs", url = "https://medium.com/feed/tag/machine-learning" }
+Substack = { source_type = "rss", category = "Blogs", url = "https://magazine.sebastianraschka.com/feed" }
+LinkedIn = { source_type = "rss", category = "Community", url = "https://news.google.com/rss/search?q=site:linkedin.com/pulse+GenAI&hl=en-US&gl=US&ceid=US:en" }
+"Google News" = { source_type = "rss", category = "Launches", url = "https://news.google.com/rss/search?q=AI+benchmark+release&hl=en-US&gl=US&ceid=US:en" }
+
+============================================================
+FILE: config/topics.toml
+============================================================
+curated_topics = [
+    "Agentic AI & LangGraph",
+    "Open-Weight LLMs",
+    "Inference & vLLM / Quantization",
+    "RAG & Memory",
+    "Benchmarks & Evals",
+    "Multimodal & Vision",
+    "AI Research (NeurIPS/ICML)",
+    "Developer Tools & GitHub Repos",
+    "Product Launches",
+    "AI Safety & Alignment",
+]
+
+[resource_icons]
+Paper = "📄 Paper"
+Repo = "💻 Repo"
+Model = "🤖 Model"
+News = "📰 News"
+Discussion = "💬 Discussion"
+Blog = "✍️ Blog"
+
+[category_hints]
+"🏢 Company / Lab" = ["openai", "anthropic", "google", "deepmind", "meta", "nvidia", "microsoft", "aws", "amazon", "amd", "cisco", "huggingface", "hugging face", "qwen", "alibaba", "deepseek", "mistral", "xai", "unsloth", "thinkingmachines", "thunderphone", "runanywhere", "dognosis"]
+"🇮🇳 Indian AI" = ["bharatgen", "bharatgenai", "patram", "shrutam", "sarvam", "sarvamai", "indiaai", "ai4bharat", "hindi", "indic", "tribal", "adi vaani", "bharat", "bengaluru"]
+"🛠️ Tool / Engine" = ["vllm", "langgraph", "langchain", "llama.cpp", "ollama", "sglang", "trnrt", "tensorrt", "transformers", "safetensors", "gguf", "espnet", "datasette", "chromadb", "pytorch", "triton", "cuda", "trainium", "trainium3", "peft", "lora", "nki", "github"]
+"🧠 Concept" = ["agent", "rag", "memory", "vision", "multimodal", "image", "video", "ocr", "3d", "speech", "audio", "asr", "voice", "moe", "quantization", "inference", "benchmark", "eval", "safety", "alignment", "superposition", "policy", "tokenisation", "tokenization", "transfer learning", "autoencoder", "neural", "transformer", "open-weight", "open weight", "open-source", "llm", "vlm", "v-jepa", "time series", "continuous-time"]
+
+============================================================
+FILE: git_push.sh
+============================================================
+#!/usr/bin/env bash
+set -euo pipefail
+
+IGNORE_SANITY=false
+COMMIT_MSG="distillAI: latest changes"
+BRANCH="main"
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --ignore-sanity)
+            IGNORE_SANITY=true
+            shift
+            ;;
+        -m|--message)
+            if [[ -z "${2:-}" ]]; then
+                echo "Error: $1 requires a commit message."
+                exit 1
+            fi
+            COMMIT_MSG="$2"
+            shift 2
+            ;;
+        *)
+            echo "Unknown option: $1"
+            echo "Usage: $0 [--ignore-sanity] [-m \"commit message\"]"
+            exit 1
+            ;;
+    esac
+done
+
+if [[ "$IGNORE_SANITY" == false ]]; then
+    echo "=== Running project sanity checks ==="
+    if ! ./project_sanity.sh; then
+        echo "❌ Sanity check failed. Aborting commit and push."
+        echo "   Re-run with --ignore-sanity to bypass."
+        exit 1
+    fi
+else
+    echo "⚠️  Skipping sanity checks (--ignore-sanity)."
+fi
+
+echo "=== Staging changes ==="
+git add -A .
+
+if git diff --cached --quiet; then
+    echo "ℹ️  No changes to commit."
+    exit 0
+fi
+
+echo "=== Committing & pushing to origin/${BRANCH} ==="
+git commit -m "$COMMIT_MSG"
+git push origin "$BRANCH"
+echo "✅ Pushed successfully."
+
+============================================================
+FILE: project_sanity.sh
+============================================================
+#!/usr/bin/env bash
+set -euo pipefail
+
+targets=(
+    src
+    serving
+)
+
+echo "=== 1/4 Running ruff check & format ==="
+ruff check --fix "${targets[@]}"
+ruff format "${targets[@]}"
+
+echo "=== 2/4 Running mypy ==="
+mypy "${targets[@]}"
+
+echo "=== 3/4 Validating TOML configs ==="
+python3 - <<'PY'
+import tomllib
+from pathlib import Path
+
+files = [Path("pyproject.toml"), *sorted(Path("config").glob("*.toml"))]
+for path in files:
+    with open(path, "rb") as f:
+        tomllib.load(f)
+    print(f"  OK: {path}")
+PY
+
+echo "=== 4/4 Running package & config smoke check ==="
+PYTHONPATH="src:." python3 - <<'PY'
+from distillai.config import AppConfig
+from distillai.llm.factory import LLMFactory
+
+cfg = AppConfig()
+assert cfg.supported_platforms, "supported_platforms is empty"
+assert cfg.default_sources, "default_sources is empty"
+assert cfg.timeline_days, "timeline_days is empty"
+print(f"  OK: AppConfig loaded ({len(cfg.default_sources)} sources, data_dir={cfg.data_dir})")
+print(f"  OK: Providers detected -> {[p[0] for p in LLMFactory(cfg).get_dynamic_providers()]}")
+PY
+
+echo "✅ All sanity checks passed."
+
+============================================================
+FILE: pyproject.toml
+============================================================
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "distillai"
+version = "0.2.0"
+description = "Autonomous AI Signal & News Agent"
+requires-python = ">=3.12"
+dependencies = [
+    "streamlit>=1.40.0",
+    "langgraph>=0.2.50",
+    "langchain>=0.3.10",
+    "langchain-openai>=0.2.10",
+    "langchain-google-genai>=2.0.5",
+    "chromadb>=0.5.20",
+    "pydantic>=2.9.0",
+    "feedparser>=6.0.11",
+    "requests>=2.32.3",
+    "python-dotenv>=1.0.1",
+    "pandas>=2.2.3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.6.0",
+    "mypy>=1.11.0",
+    "pytest>=8.3.0",
+    "types-requests>=2.32.0",
+]
+
+[project.scripts]
+distillai-eval = "distillai.evaluation.suite:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+exclude = [".git", ".venv", "venv", "build", "dist", "data"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D",        # pydocstyle (missing docstrings)
+    "ANN204",   # Missing return type annotation for `__init__`
+    "INP001",   # Implicit namespace package (missing __init__.py)
+    "PLR0913",  # Too many arguments to function call (>5)
+    "ANN401",   # typing.Any disallowed
+    "PERF203",  # try-except inside loop
+    "COM812",   # Trailing comma (conflicts with ruff format)
+    "ERA001",   # Commented-out code
+    "S603",     # subprocess call check
+    "S607",     # Starting a process with a partial executable path
+    "S110",     # try-except-pass (used in cleanup/fallback paths)
+    "S310",     # urllib.request.urlopen audit (localhost vLLM health/metrics)
+    "C901",     # Function too complex
+    "PLR0912",  # Too many branches
+    "PLR0915",  # Too many statements
+    "FBT001",   # Boolean positional arg
+    "FBT002",   # Boolean default positional arg
+    "PLR2004",  # Magic value in comparison
+    "T201",     # print() statements used for CLI/sync diagnostics
+    "BLE001",   # Blind except Exception (API fallbacks & Chroma self-heal)
+    "TRY003",   # Long exception messages
+    "EM101",    # Exception string literal
+    "EM102",    # Exception f-string literal
+    "PTH123",   # builtin open() vs Path.open()
+    "SLF001",   # Private member access (Chroma _system / _embedding_function)
+    "CPY001",   # No project copyright header
+]
+
+[tool.ruff.lint.per-file-ignores]
+"serving/kaggle/vllm_server.py" = ["E501", "ANN", "SIM115", "PLW0603"]
+"src/frontend/**/*.py" = ["E501", "ANN001", "ANN201"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src:."
+explicit_package_bases = true
+namespace_packages = true
+exclude = ["^data/", "^build/", "^dist/", "^\\.venv/"]
+disable_error_code = ["var-annotated", "operator", "assignment", "arg-type"]
+
+[[tool.mypy.overrides]]
+module = [
+    "feedparser",
+    "chromadb.*",
+    "langgraph.*",
+    "langchain.*",
+    "langchain_openai.*",
+    "langchain_google_genai.*",
+    "streamlit.*",
+    "IPython.*",
+    "pandas.*",
+]
+ignore_missing_imports = true
+
+[tool.pyright]
+exclude = ["**/*.toml", "data/**"]
+
+[tool.basedpyright]
+exclude = ["**/*.toml", "data/**"]
+
+============================================================
+FILE: serving/kaggle/vllm_server.py
+============================================================
+import json
+import re
+import signal
+import stat
+import subprocess
+import time
+import urllib.request
+from collections import deque
+from datetime import timedelta
+from pathlib import Path
+
+from IPython.display import HTML, display, update_display
+
+"""
+import tomllib
+from pathlib import Path
+
+_SERVING_CFG = {}
+for _p in (Path("config/app.toml"), Path("../../config/app.toml")):
+    if _p.exists():
+        with open(_p, "rb") as _f:
+            _SERVING_CFG = tomllib.load(_f).get("serving", {})
+        break
+
+MODEL = _SERVING_CFG.get("model", "Qwen/Qwen3-8B-AWQ")
+API_KEY = _SERVING_CFG.get("api_key", "kaggle-demo-key")
+PORT = int(_SERVING_CFG.get("port", 8000))
+MAX_MODEL_LEN = int(_SERVING_CFG.get("max_model_len", 4096))
+GPU_MEM_UTIL = float(_SERVING_CFG.get("gpu_mem_util", 0.88))
+ENABLE_NGRAM_SPEC = bool(_SERVING_CFG.get("enable_ngram_spec", True))
+REFRESH_SEC = int(_SERVING_CFG.get("refresh_sec", 2))
+ROLLING_WINDOW_SEC = int(_SERVING_CFG.get("rolling_window_sec", 15))
+VLLM_LOG = "vllm_server.log"
+TUNNEL_LOG = "cloudflared.log"
+
+
+"""
+
+
+# ===================== CONFIGURATION =====================
+MODEL = "Qwen/Qwen3-8B-AWQ"
+# MODEL = "Qwen/Qwen3-14B-AWQ"
+# MODEL = "Qwen/Qwen3-32B-AWQ"
+
+API_KEY = "kaggle-demo-key"
+PORT = 8000
+MAX_MODEL_LEN = 4096
+GPU_MEM_UTIL = 0.88
+ENABLE_NGRAM_SPEC = True
+REFRESH_SEC = 2
+ROLLING_WINDOW_SEC = 15
+VLLM_LOG = "vllm_server.log"
+TUNNEL_LOG = "cloudflared.log"
+# =========================================================
+
+IS_LARGE_MODEL = any(tag in MODEL for tag in ("30B", "32B", "27B", "70B"))
+TP_SIZE = 2 if IS_LARGE_MODEL else 1
+DP_SIZE = 1 if IS_LARGE_MODEL else 2
+PARALLEL_LABEL = f"TP={TP_SIZE}" if IS_LARGE_MODEL else f"DP={DP_SIZE}"
+DASH_ID = "vllm_prod_dashboard"
+
+
+def render_loading(pct: int, stage: str, elapsed: float, detail: str = ""):
+    detail_html = (
+        f"<div style='margin-top:6px;font-size:11px;color:#6e7681;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'>{detail}</div>"
+        if detail
+        else ""
+    )
+    html = f"""
+    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#0d1117;color:#e6edf3;
+                border:1px solid #30363d;border-radius:12px;padding:18px;max-width:820px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <span style="font-weight:700;color:#2dd4bf;">⚡ vLLM Production Server ({PARALLEL_LABEL}, CUDA Graphs) — Starting</span>
+        <span style="color:#8b949e;font-size:12px;">Elapsed: {int(elapsed)}s</span>
+      </div>
+      <div style="background:#161b22;border-radius:8px;height:14px;overflow:hidden;border:1px solid #30363d;">
+        <div style="width:{pct}%;height:100%;background:linear-gradient(90deg,#14b8a6,#22c55e);transition:width 0.4s;"></div>
+      </div>
+      <div style="margin-top:8px;font-size:13px;color:#9ca3af;">[{pct:3d}%] {stage}</div>
+      {detail_html}
+    </div>
+    """
+    update_display(HTML(html), display_id=DASH_ID)
+
+
+def silent_setup(t0: float):
+    render_loading(8, "Checking vLLM & cloudflared binaries...", time.time() - t0)
+    if (
+        subprocess.run(
+            ["python3", "-c", "import vllm"],
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        ).returncode
+        != 0
+    ):
+        render_loading(15, "Installing vLLM (silent)...", time.time() - t0)
+        with open("install.log", "w") as lf:
+            subprocess.run(
+                ["pip", "install", "-q", "vllm"], stdout=lf, stderr=lf, check=True
+            )
+    if not Path("./cloudflared").exists():
+        render_loading(22, "Downloading cloudflared...", time.time() - t0)
+        subprocess.run(
+            [
+                "wget",
+                "-q",
+                "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64",
+                "-O",
+                "cloudflared",
+            ],
+            check=True,
+        )
+        Path("cloudflared").chmod(
+            stat.S_IRWXU | stat.S_IRGRP | stat.S_IXGRP | stat.S_IROTH | stat.S_IXOTH
+        )
+
+
+def detect_reasoning_flags(model_name: str) -> list[str]:
+    m = model_name.lower()
+    if "qwen3" in m:
+        return [
+            "--reasoning-parser",
+            "qwen3",
+            "--default-chat-template-kwargs",
+            '{"enable_thinking": false}',
+        ]
+    if "gemma-4" in m or "gemma4" in m:
+        return ["--reasoning-parser", "gemma4"]
+    if "deepseek-r1" in m:
+        return ["--reasoning-parser", "deepseek_r1"]
+    return []
+
+
+def start_vllm():
+    log_f = open(VLLM_LOG, "w")
+    cmd = [
+        "python3",
+        "-m",
+        "vllm.entrypoints.openai.api_server",
+        "--model",
+        MODEL,
+        "--dtype",
+        "half",
+        "--max-model-len",
+        str(MAX_MODEL_LEN),
+        "--gpu-memory-utilization",
+        str(GPU_MEM_UTIL),
+        "--enable-prefix-caching",
+        "--api-key",
+        API_KEY,
+        "--port",
+        str(PORT),
+        "--tensor-parallel-size",
+        str(TP_SIZE),
+        "--data-parallel-size",
+        str(DP_SIZE),
+    ]
+
+    cmd.extend(detect_reasoning_flags(model_name=MODEL))
+
+    if ENABLE_NGRAM_SPEC:
+        spec_cfg = json.dumps(
+            {
+                "method": "ngram",
+                "num_speculative_tokens": 4,
+                "prompt_lookup_min": 2,
+                "prompt_lookup_max": 5,
+            }
+        )
+        cmd.extend(["--speculative-config", spec_cfg])
+
+    proc = subprocess.Popen(cmd, stdout=log_f, stderr=subprocess.STDOUT)
+    return proc, log_f
+
+
+def start_tunnel():
+    log_f = open(TUNNEL_LOG, "w")
+    proc = subprocess.Popen(
+        [
+            "./cloudflared",
+            "tunnel",
+            "--url",
+            f"http://localhost:{PORT}",
+            "--no-autoupdate",
+        ],
+        stdout=log_f,
+        stderr=subprocess.STDOUT,
+    )
+    url = None
+    deadline = time.time() + 30
+    while time.time() < deadline:
+        if Path(TUNNEL_LOG).exists():
+            text = open(TUNNEL_LOG, errors="ignore").read()
+            m = re.search(r"https://[a-zA-Z0-9-]+\.trycloudflare\.com", text)
+            if m:
+                url = m.group(0)
+                break
+        time.sleep(0.5)
+    return proc, log_f, url
+
+
+def check_health() -> bool:
+    try:
+        with urllib.request.urlopen(f"http://localhost:{PORT}/health", timeout=2) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def infer_startup_stage(last_pct: int) -> tuple[int, str, str]:
+    if not Path(VLLM_LOG).exists():
+        return max(last_pct, 28), f"Booting vLLM workers ({PARALLEL_LABEL})...", ""
+    lines = [ln.strip() for ln in open(VLLM_LOG, errors="ignore") if ln.strip()]
+    txt = "\n".join(lines[-80:])
+    last_line = lines[-1][:110] if lines else ""
+
+    pct, stage = 32, f"Initializing vLLM engine ({PARALLEL_LABEL})..."
+    if "Application startup complete" in txt or "Uvicorn running" in txt:
+        pct, stage = 94, "Server started — verifying /health..."
+    elif (
+        "Capturing CUDA graph" in txt
+        or "Graph capturing" in txt
+        or "torch.compile" in txt
+    ):
+        pct, stage = 84, "Capturing CUDA graphs for fast decode..."
+    elif "KV cache" in txt or "Available KV cache" in txt or "GPU KV cache size" in txt:
+        pct, stage = 72, "Allocating KV cache blocks across 2x T4..."
+    elif (
+        "Loading safetensors" in txt
+        or "Loading model weights" in txt
+        or "Model loading took" in txt
+    ):
+        pct, stage = 56, "Loading quantized model weights onto GPUs..."
+    elif "Fetching" in txt or "Downloading" in txt:
+        pct, stage = 40, f"Downloading {MODEL} shards..."
+
+    return max(last_pct, pct), stage, last_line
+
+
+def get_gpu_stats():
+    try:
+        out = subprocess.check_output(
+            [
+                "nvidia-smi",
+                "--query-gpu=index,name,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw",
+                "--format=csv,noheader,nounits",
+            ],
+            text=True,
+            timeout=3,
+        )
+        gpus = []
+        for line in out.strip().splitlines():
+            parts = [p.strip() for p in line.split(",")]
+            gpus.append(
+                {
+                    "idx": parts[0],
+                    "name": parts[1].replace("Tesla ", ""),
+                    "util": float(parts[2]),
+                    "mem_used": float(parts[3]) / 1024,
+                    "mem_tot": float(parts[4]) / 1024,
+                    "temp": parts[5],
+                    "power": parts[6],
+                }
+            )
+    except Exception:
+        return []
+    else:
+        return gpus
+
+
+def scrape_vllm_metrics() -> tuple[dict, str]:
+    """Scrapes vLLM /metrics with auth header fallback and explicit error reporting."""
+    metrics = {}
+    try:
+        req = urllib.request.Request(
+            f"http://localhost:{PORT}/metrics",
+            headers={"Authorization": f"Bearer {API_KEY}"},
+        )
+        with urllib.request.urlopen(req, timeout=5) as r:
+            body = r.read().decode("utf-8", errors="ignore")
+    except Exception as e:
+        return {}, str(e)[:60]
+
+    for line in body.splitlines():
+        if not line or line.startswith("#"):
+            continue
+        m = re.match(
+            r"^([a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{([^}]*)\})?\s+([+-]?(?:\d*\.?\d+(?:[eE][+-]?\d+)?|NaN|Inf))$",
+            line,
+        )
+        if not m:
+            continue
+        name, labels, raw_val = m.group(1), m.group(2) or "", m.group(3)
+        if raw_val in ("NaN", "Inf", "+Inf", "-Inf"):
+            continue
+        val = float(raw_val)
+
+        if name == "vllm:request_success_total":
+            metrics["finish_total"] = metrics.get("finish_total", 0.0) + val
+            if 'finished_reason="length"' in labels:
+                metrics["finish_length"] = metrics.get("finish_length", 0.0) + val
+            elif 'finished_reason="abort"' in labels:
+                metrics["finish_abort"] = metrics.get("finish_abort", 0.0) + val
+            continue
+
+        # Average utilization ratios across DP replicas; sum counters/queues/histograms
+        if name.endswith("_perc"):
+            metrics.setdefault(name, []).append(val)
+        else:
+            metrics[name] = metrics.get(name, 0.0) + val
+
+    for k, v in list(metrics.items()):
+        if isinstance(v, list):
+            metrics[k] = sum(v) / len(v)
+    return metrics, "OK"
+
+
+def _avg(m: dict, base: str, fallback: str | None = None) -> float:
+    c = m.get(f"{base}_count", 0.0)
+    s = m.get(f"{base}_sum", 0.0)
+    if c > 0:
+        return s / c
+    if fallback:
+        c2 = m.get(f"{fallback}_count", 0.0)
+        s2 = m.get(f"{fallback}_sum", 0.0)
+        if c2 > 0:
+            return s2 / c2
+    return 0.0
+
+
+def render_dashboard(
+    url: str,
+    uptime_s: int,
+    gpus: list,
+    m: dict,
+    stats: dict,
+    *,
+    scrape_status: str,
+    tunnel_restarts: int,
+):
+    kv_pct = (
+        m.get("vllm:kv_cache_usage_perc", m.get("vllm:gpu_cache_usage_perc", 0.0))
+    ) * 100
+    kv_color = "#22c55e" if kv_pct < 60 else ("#f59e0b" if kv_pct < 85 else "#ef4444")
+
+    running = int(m.get("vllm:num_requests_running", 0))
+    waiting = int(m.get("vllm:num_requests_waiting", 0))
+    preempts = int(m.get("vllm:num_preemptions_total", 0))
+
+    p_hits = m.get(
+        "vllm:prefix_cache_hits_total", m.get("vllm:prompt_tokens_cached_total", 0.0)
+    )
+    p_queries = m.get(
+        "vllm:prefix_cache_queries_total", m.get("vllm:prompt_tokens_total", 0.0)
+    )
+    cache_hit_pct = (p_hits / p_queries * 100) if p_queries > 0 else 0.0
+
+    ttft_ms = _avg(m, "vllm:time_to_first_token_seconds") * 1000
+    tpot_ms = (
+        _avg(
+            m,
+            "vllm:request_time_per_output_token_seconds",
+            "vllm:inter_token_latency_seconds",
+        )
+        * 1000
+    )
+    e2e_s = _avg(m, "vllm:e2e_request_latency_seconds")
+    queue_ms = _avg(m, "vllm:request_queue_time_seconds") * 1000
+    prefill_ms = _avg(m, "vllm:request_prefill_time_seconds") * 1000
+    decode_ms = _avg(m, "vllm:request_decode_time_seconds") * 1000
+
+    # Speculative decoding acceptance rate
+    draft_toks = m.get("vllm:spec_decode_num_draft_tokens_total", 0.0)
+    acc_toks = m.get("vllm:spec_decode_num_accepted_tokens_total", 0.0)
+    spec_acc_pct = (acc_toks / draft_toks * 100) if draft_toks > 0 else 0.0
+
+    done = int(m.get("finish_total", 0))
+    cutoffs = int(m.get("finish_length", 0))
+    tot_in = int(m.get("vllm:prompt_tokens_total", 0))
+    tot_out = int(m.get("vllm:generation_tokens_total", 0))
+
+    gpu_rows = ""
+    for g in gpus:
+        vram_pct = (g["mem_used"] / g["mem_tot"] * 100) if g["mem_tot"] else 0
+        peak_u = stats["peak_gpu_util"].get(g["idx"], g["util"])
+        gpu_rows += f"""
+        <tr>
+          <td style="padding:6px 8px;">GPU {g["idx"]} ({g["name"]})</td>
+          <td style="padding:6px 8px;color:#2dd4bf;">{g["util"]:.0f}% <span style="color:#8b949e;font-size:11px;">(pk {peak_u:.0f}%)</span></td>
+          <td style="padding:6px 8px;">{g["mem_used"]:.1f} / {g["mem_tot"]:.1f} GB ({vram_pct:.0f}%)</td>
+          <td style="padding:6px 8px;">{g["temp"]}°C</td>
+          <td style="padding:6px 8px;">{g["power"]} W</td>
+        </tr>"""
+
+    badge_color = "#4ade80" if scrape_status == "OK" else "#f87171"
+    html = f"""
+    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#0d1117;color:#e6edf3;
+                border:1px solid #30363d;border-radius:12px;padding:18px;max-width:900px;font-size:13px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #21262d;padding-bottom:12px;margin-bottom:14px;">
+        <div>
+          <span style="background:#14532d;color:{badge_color};padding:3px 9px;border-radius:999px;font-weight:700;font-size:12px;">● LIVE ({scrape_status})</span>
+          <span style="margin-left:10px;font-weight:700;font-size:14px;">{MODEL}</span>
+          <span style="margin-left:8px;color:#8b949e;font-size:11px;">[{PARALLEL_LABEL} · CUDA Graphs · {"N-Gram" if ENABLE_NGRAM_SPEC else "Std"}]</span>
+        </div>
+        <span style="color:#8b949e;font-size:12px;">Uptime: {timedelta(seconds=uptime_s)!s} · Tunnel Restarts: {tunnel_restarts}</span>
+      </div>
+
+      <div style="background:#161b22;border:1px solid #2dd4bf55;border-radius:8px;padding:12px;margin-bottom:14px;">
+        <div style="color:#8b949e;font-size:11px;margin-bottom:4px;">OPENAI-COMPATIBLE BASE URL (copy to .env)</div>
+        <div style="color:#2dd4bf;font-size:15px;font-weight:700;word-break:break-all;">{url}/v1</div>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+          <span style="color:#8b949e;">KV Cache Occupancy (Peak: {stats["peak_kv"]:.1f}%)</span>
+          <span style="color:{kv_color};font-weight:700;">{kv_pct:.1f}%</span>
+        </div>
+        <div style="background:#161b22;border-radius:6px;height:10px;overflow:hidden;border:1px solid #30363d;">
+          <div style="width:{min(100, kv_pct):.1f}%;height:100%;background:{kv_color};"></div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px;">
+        <div style="background:#161b22;border:1px solid #21262d;border-radius:8px;padding:10px;">
+          <div style="color:#8b949e;font-size:11px;">QUEUE (RUN / WAIT)</div>
+          <div style="font-size:16px;font-weight:700;margin-top:3px;">{running} / {waiting}</div>
+          <div style="color:#8b949e;font-size:11px;">Peak Run: {stats["peak_run"]} · Preempt: {preempts}</div>
+        </div>
+        <div style="background:#161b22;border:1px solid #21262d;border-radius:8px;padding:10px;">
+          <div style="color:#8b949e;font-size:11px;">GEN THROUGHPUT ({ROLLING_WINDOW_SEC}s)</div>
+          <div style="font-size:16px;font-weight:700;color:#2dd4bf;margin-top:3px;">{stats["roll_gen_tps"]:.1f} tok/s</div>
+          <div style="color:#8b949e;font-size:11px;">Peak: {stats["peak_gen_tps"]:.1f} · Prefill: {stats["roll_prompt_tps"]:.0f}</div>
+        </div>
+        <div style="background:#161b22;border:1px solid #21262d;border-radius:8px;padding:10px;">
+          <div style="color:#8b949e;font-size:11px;">LATENCY (TTFT / TPOT)</div>
+          <div style="font-size:16px;font-weight:700;margin-top:3px;">{ttft_ms:.0f} ms / {tpot_ms:.1f} ms</div>
+          <div style="color:#8b949e;font-size:11px;">E2E: {e2e_s:.2f}s · Queue: {queue_ms:.0f} ms</div>
+        </div>
+        <div style="background:#161b22;border:1px solid #21262d;border-radius:8px;padding:10px;">
+          <div style="color:#8b949e;font-size:11px;">CACHE / SPEC / DONE</div>
+          <div style="font-size:16px;font-weight:700;margin-top:3px;">{cache_hit_pct:.1f}% <span style="font-size:11px;color:#8b949e;">prefix</span></div>
+          <div style="color:#8b949e;font-size:11px;">Spec: {spec_acc_pct:.0f}% · Done: {done} (Cut: {cutoffs})</div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;background:#161b22;border:1px solid #21262d;border-radius:8px;padding:8px 12px;margin-bottom:14px;font-size:12px;color:#8b949e;">
+        <span>Total Tokens: <b style="color:#e6edf3;">{tot_in:,}</b> in / <b style="color:#2dd4bf;">{tot_out:,}</b> out</span>
+        <span>Phase Avg: Prefill <b style="color:#e6edf3;">{prefill_ms:.0f} ms</b> · Decode <b style="color:#e6edf3;">{decode_ms:.0f} ms</b></span>
+      </div>
+
+      <table style="width:100%;border-collapse:collapse;background:#161b22;border:1px solid #21262d;border-radius:8px;overflow:hidden;">
+        <thead>
+          <tr style="color:#8b949e;text-align:left;border-bottom:1px solid #21262d;font-size:11px;">
+            <th style="padding:6px 8px;">DEVICE</th><th style="padding:6px 8px;">GPU UTIL (PEAK)</th>
+            <th style="padding:6px 8px;">VRAM</th><th style="padding:6px 8px;">TEMP</th><th style="padding:6px 8px;">POWER</th>
+          </tr>
+        </thead>
+        <tbody>{gpu_rows}</tbody>
+      </table>
+    </div>
+    """
+    update_display(HTML(html), display_id=DASH_ID)
+
+
+def main():
+    t0 = time.time()
+    display(HTML("<div>Initializing...</div>"), display_id=DASH_ID)
+    silent_setup(t0)
+
+    vllm_proc, vllm_log_f = start_vllm()
+    tunnel_proc, tunnel_log_f, public_url = None, None, None
+    tunnel_restarts = 0
+
+    def cleanup(*_):
+        for p in (tunnel_proc, vllm_proc):
+            if p and p.poll() is None:
+                p.terminate()
+                try:
+                    p.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    p.kill()
+        for f in (tunnel_log_f, vllm_log_f):
+            if f:
+                f.close()
+
+    signal.signal(signal.SIGTERM, cleanup)
+
+    try:
+        last_pct = 25
+        while not check_health():
+            if vllm_proc.poll() is not None:
+                tail = "".join(open(VLLM_LOG, errors="ignore").readlines()[-25:])
+                update_display(
+                    HTML(
+                        f"<pre style='color:#f87171;background:#0d1117;padding:12px;'>❌ vLLM crashed on startup:\n{tail}</pre>"
+                    ),
+                    display_id=DASH_ID,
+                )
+                return
+            last_pct, stage, detail = infer_startup_stage(last_pct)
+            render_loading(last_pct, stage, time.time() - t0, detail)
+            time.sleep(2)
+
+        render_loading(
+            96, "vLLM healthy — opening Cloudflare tunnel...", time.time() - t0
+        )
+        tunnel_proc, tunnel_log_f, public_url = start_tunnel()
+        if not public_url:
+            update_display(
+                HTML(
+                    "<pre style='color:#f87171;'>❌ Failed to acquire Cloudflare URL. Check cloudflared.log.</pre>"
+                ),
+                display_id=DASH_ID,
+            )
+            cleanup()
+            return
+
+        up_since = time.time()
+        history = deque()  # (timestamp, prompt_tokens, gen_tokens)
+        last_good_metrics = {}
+        stats = {
+            "roll_prompt_tps": 0.0,
+            "roll_gen_tps": 0.0,
+            "peak_gen_tps": 0.0,
+            "peak_run": 0,
+            "peak_kv": 0.0,
+            "peak_gpu_util": {},
+        }
+
+        while True:
+            if vllm_proc.poll() is not None:
+                tail = "".join(open(VLLM_LOG, errors="ignore").readlines()[-25:])
+                update_display(
+                    HTML(
+                        f"<pre style='color:#f87171;background:#0d1117;padding:12px;'>❌ vLLM process exited:\n{tail}</pre>"
+                    ),
+                    display_id=DASH_ID,
+                )
+                break
+
+            if tunnel_proc.poll() is not None:
+                tunnel_log_f.close()
+                tunnel_proc, tunnel_log_f, new_url = start_tunnel()
+                if new_url:
+                    public_url = new_url
+                    tunnel_restarts += 1
+
+            now = time.time()
+            m, scrape_status = scrape_vllm_metrics()
+            if scrape_status == "OK" and m:
+                last_good_metrics = m
+                cur_p = m.get("vllm:prompt_tokens_total", 0.0)
+                cur_g = m.get("vllm:generation_tokens_total", 0.0)
+                history.append((now, cur_p, cur_g))
+                while len(history) > 2 and (now - history[0][0]) > ROLLING_WINDOW_SEC:
+                    history.popleft()
+
+                if len(history) >= 2:
+                    dt = max(0.5, history[-1][0] - history[0][0])
+                    stats["roll_prompt_tps"] = max(
+                        0.0, (history[-1][1] - history[0][1]) / dt
+                    )
+                    stats["roll_gen_tps"] = max(
+                        0.0, (history[-1][2] - history[0][2]) / dt
+                    )
+                    # Instantaneous interval for true peak tok/s
+                    dt_i = max(0.5, history[-1][0] - history[-2][0])
+                    inst_g = max(0.0, (history[-1][2] - history[-2][2]) / dt_i)
+                    stats["peak_gen_tps"] = max(stats["peak_gen_tps"], inst_g)
+
+                stats["peak_run"] = max(
+                    stats["peak_run"], int(m.get("vllm:num_requests_running", 0))
+                )
+                kv_now = (
+                    m.get(
+                        "vllm:kv_cache_usage_perc",
+                        m.get("vllm:gpu_cache_usage_perc", 0.0),
+                    )
+                ) * 100
+                stats["peak_kv"] = max(stats["peak_kv"], kv_now)
+            else:
+                m = last_good_metrics
+
+            gpus = get_gpu_stats()
+            for g in gpus:
+                stats["peak_gpu_util"][g["idx"]] = max(
+                    stats["peak_gpu_util"].get(g["idx"], 0.0), g["util"]
+                )
+
+            render_dashboard(
+                public_url,
+                int(now - up_since),
+                gpus,
+                m,
+                stats,
+                scrape_status=scrape_status,
+                tunnel_restarts=tunnel_restarts,
+            )
+            time.sleep(REFRESH_SEC)
+
+    except KeyboardInterrupt:
+        update_display(
+            HTML(
+                "<div style='color:#f59e0b;font-family:monospace;'>⏹ Server stopped cleanly.</div>"
+            ),
+            display_id=DASH_ID,
+        )
+    finally:
+        cleanup()
+
+
+main()
+
+
+============================================================
+FILE: src/distillai/agents/pipeline.py
+============================================================
+from typing import Any, ClassVar
+
+from langgraph.graph import END, START, StateGraph
+from langgraph.graph.state import CompiledStateGraph
+
+from distillai.llm.factory import LLMFactory
+from distillai.models import (
+    DistilledSignal,
+    EvalCheck,
+    ItemState,
+    PersonaProfile,
+    RelevanceGrade,
+)
+from distillai.storage.repository import DistillRepository
+
+
+class DistillPipeline:
+    """LangGraph pipeline for ingestion, grading, distillation, and synthesis."""
+
+    DEPTH_MAP: ClassVar[dict[int, str]] = {
+        1: "Executive brief: 2 ultra-short bullets, zero jargon.",
+        2: "Product-focused: 2-3 clear bullets highlighting capabilities.",
+        3: "Balanced AI engineer brief: 3 crisp bullets with key specs.",
+        4: (
+            "Deep technical brief: include architecture, training/inference "
+            "details, benchmarks if present."
+        ),
+        5: (
+            "Research-grade brief: methodology, exact numbers, limitations, "
+            "and engineering trade-offs."
+        ),
+    }
+
+    def __init__(self, repo: DistillRepository, llm_factory: LLMFactory):
+        self.repo = repo
+        self.llm = llm_factory
+        self.graph = self._build_graph()
+
+    def deduplicate_node(self, state: ItemState) -> ItemState:
+        threshold = state["settings"].get("dedup_threshold", 0.22)
+        return {
+            **state,
+            "is_duplicate": self.repo.vector.is_duplicate(state["title"], threshold),
+        }
+
+    def grade_relevance_node(self, state: ItemState) -> ItemState:
+        cfg = state["settings"]
+        fast_llm = self.llm.get_llm(
+            tier="fast",
+            provider=cfg.get("provider"),
+            max_tokens=350,
+            enable_thinking=False,
+        )
+
+        persona_rules = (
+            self.repo.sqlite.get_persona_rules() or "No consolidated persona yet."
+        )
+        feedback_ctx = self.repo.vector.get_recent_feedback_context(
+            state["title"], n_results=3
+        )
+        centroid_boost = self.repo.vector.compute_centroid_boost(
+            f"{state['title']} {state['raw_content'][:300]}"
+        )
+
+        topic_instruction = (
+            (
+                "NO TOPIC FILTER: Score purely on technical signal, novelty, "
+                "and real-world impact across all of AI."
+            )
+            if cfg.get("no_filter", True)
+            else (
+                "Prioritize these topics: "
+                f"{cfg.get('topics_prompt', 'General AI Engineering')}"
+            )
+        )
+        boost_note = (
+            f"\nBoost keywords (reward if relevant): {cfg.get('boost_keywords', '')}"
+            if cfg.get("boost_keywords")
+            else ""
+        )
+        block_note = (
+            f"\nBlock keywords (score 0 if matched): {cfg.get('block_keywords', '')}"
+            if cfg.get("block_keywords")
+            else ""
+        )
+
+        prompt = (
+            "You are a fast System-1 AI signal filter. "
+            "Score this update from 0 to 10, and separately score its "
+            "research_depth from 0 to 10.\n"
+            f"{topic_instruction}{boost_note}{block_note}\n"
+            "Novelty vs Popularity Bias (0=viral community buzz, "
+            "1=brand-new technical novelty): "
+            f"{cfg.get('novelty_bias', 0.65)}\n\n"
+            "User Semantic Persona Profile:\n"
+            f"{persona_rules}\n\n"
+            "Recent Similar Feedback:\n"
+            f"{feedback_ctx}\n\n"
+            f"Title: {state['title']}\n"
+            "Platform / Source: "
+            f"{state.get('platform', 'Other')} / {state['source_name']} "
+            f"({state.get('resource_type', 'News')})\n"
+            f"Content: {state['raw_content']}\n\n"
+            "Penalize PR fluff, vague hype, listicles, and clickbait. "
+            "Reward concrete releases, benchmarks, open weights, code, and papers."
+        )
+
+        grade = self.llm.invoke_structured(fast_llm, RelevanceGrade, prompt)
+        trust_w = cfg.get("trust_weight", 0.3)
+        blended = (
+            grade.score * (1.0 - trust_w)
+            + (grade.score * state.get("trust_score", 0.8)) * trust_w
+        )
+        final_score = max(0.0, min(10.0, blended + centroid_boost))
+        return {
+            **state,
+            "relevance_score": round(final_score, 1),
+            "research_depth_score": round(grade.research_depth, 1),
+        }
+
+    def distill_node(self, state: ItemState) -> ItemState:
+        cfg = state["settings"]
+        smart_llm = self.llm.get_llm(
+            tier="smart",
+            provider=cfg.get("provider"),
+            max_tokens=900,
+            enable_thinking=False,
+        )
+        depth = cfg.get("technical_depth", 3)
+        persona_rules = self.repo.sqlite.get_persona_rules()
+        persona_note = (
+            f"\nUser focus preferences:\n{persona_rules}" if persona_rules else ""
+        )
+        fix_note = (
+            f"\nFix this critique from your previous draft: {state['eval_critique']}"
+            if state.get("eval_critique")
+            else ""
+        )
+
+        prompt = (
+            "Distill this AI update.\n"
+            f"Style requirement: {self.DEPTH_MAP.get(depth, self.DEPTH_MAP[3])}\n"
+            "STRICT RULE: Only state facts explicitly present in the source. "
+            "Never invent metrics, architecture details, or model sizes."
+            f"{persona_note}{fix_note}\n\n"
+            f"Title: {state['title']}\n"
+            f"Content: {state['raw_content']}"
+        )
+
+        res = self.llm.invoke_structured(smart_llm, DistilledSignal, prompt)
+        return {
+            **state,
+            "summary": res.summary,
+            "why_it_matters": res.why_it_matters,
+            "tags": res.tags,
+            "eval_passed": True,
+            "retries": state.get("retries", 0) + 1,
+        }
+
+    def self_eval_node(self, state: ItemState) -> ItemState:
+        cfg = state["settings"]
+        judge_llm = self.llm.get_llm(
+            tier="fast",
+            provider=cfg.get("provider"),
+            max_tokens=300,
+            enable_thinking=False,
+        )
+        prompt = (
+            "Check faithfulness and conciseness.\n"
+            f"Source: {state['title']} — {state['raw_content']}\n"
+            f"Summary: {state['summary']}\n"
+            f"Why it matters: {state['why_it_matters']}\n"
+            "Fail if any number, claim, or entity is hallucinated beyond "
+            "the source, or if verbose."
+        )
+        res = self.llm.invoke_structured(judge_llm, EvalCheck, prompt)
+        return {**state, "eval_passed": res.passed, "eval_critique": res.critique}
+
+    def persist_node(self, state: ItemState) -> ItemState:
+        self.repo.save_item(dict(state))
+        return state
+
+    @staticmethod
+    def _route_after_dedup(state: ItemState) -> str:
+        return END if state["is_duplicate"] else "grade_relevance"
+
+    @staticmethod
+    def _route_after_grade(state: ItemState) -> str:
+        return (
+            "distill"
+            if state["relevance_score"] >= state["settings"].get("min_score", 6.5)
+            else END
+        )
+
+    @staticmethod
+    def _route_after_distill(state: ItemState) -> str:
+        return (
+            "persist" if state["settings"].get("skip_self_eval", True) else "self_eval"
+        )
+
+    @staticmethod
+    def _route_after_eval(state: ItemState) -> str:
+        return (
+            "persist" if (state["eval_passed"] or state["retries"] >= 2) else "distill"
+        )
+
+    def _build_graph(self) -> CompiledStateGraph:
+        builder = StateGraph(ItemState)
+        builder.add_node("deduplicate", self.deduplicate_node)
+        builder.add_node("grade_relevance", self.grade_relevance_node)
+        builder.add_node("distill", self.distill_node)
+        builder.add_node("self_eval", self.self_eval_node)
+        builder.add_node("persist", self.persist_node)
+
+        builder.add_edge(START, "deduplicate")
+        builder.add_conditional_edges(
+            "deduplicate",
+            self._route_after_dedup,
+            {END: END, "grade_relevance": "grade_relevance"},
+        )
+        builder.add_conditional_edges(
+            "grade_relevance", self._route_after_grade, {END: END, "distill": "distill"}
+        )
+        builder.add_conditional_edges(
+            "distill",
+            self._route_after_distill,
+            {"persist": "persist", "self_eval": "self_eval"},
+        )
+        builder.add_conditional_edges(
+            "self_eval",
+            self._route_after_eval,
+            {"persist": "persist", "distill": "distill"},
+        )
+        builder.add_edge("persist", END)
+        return builder.compile()
+
+    def run_batch(
+        self, chunk: list[dict[str, Any]], max_concurrency: int = 6
+    ) -> list[Any]:
+        return self.graph.batch(
+            chunk, config={"max_concurrency": max_concurrency}, return_exceptions=True
+        )
+
+    def refresh_persona_profile(self, provider: str | None = None) -> str:
+        recent = self.repo.sqlite.get_recent_feedback_items(limit=20)
+        if len(recent) < 2:
+            return self.repo.sqlite.get_persona_rules()
+
+        lines = [
+            (
+                f"[{'LIKED' if r['feedback'] > 0 else 'DISLIKED'}] "
+                f"({r['source_name']} / {r['category']}) {r['title']} — "
+                f"{r['summary'][:180]}"
+            )
+            for r in recent
+        ]
+        smart_llm = self.llm.get_llm(
+            tier="smart",
+            provider=provider,
+            temperature=0.2,
+            max_tokens=400,
+            enable_thinking=False,
+        )
+        prompt = (
+            "Analyze this user's recent AI news feedback and synthesize up to 5 "
+            "crisp, actionable filtering rules.\n"
+            "Focus on concrete patterns (preferred topics, technical depth, "
+            "model types, and noise patterns to reject).\n\n"
+            f"Recent Feedback:\n{chr(10).join(lines)}"
+        )
+        res = self.llm.invoke_structured(smart_llm, PersonaProfile, prompt)
+        formatted = "\n".join(f"- {rule}" for rule in res.rules)
+        self.repo.sqlite.save_persona_rules(formatted)
+        return formatted
+
+
+============================================================
+FILE: src/distillai/agents/rag.py
+============================================================
+from distillai.llm.factory import LLMFactory
+from distillai.models import GroundedGate, GroundednessCheck
+from distillai.storage.repository import DistillRepository
+
+
+class GroundedRAGAgent:
+    """Multi-turn conversational RAG with 3-layer anti-hallucination guardrails."""
+
+    def __init__(self, repo: DistillRepository, llm_factory: LLMFactory):
+        self.repo = repo
+        self.llm = llm_factory
+        self.config = repo.config
+
+    def _contextualize_query(
+        self, question: str, history: list[dict[str, str]], provider: str | None
+    ) -> str:
+        if not history:
+            return question
+        recent = "\n".join(
+            f"{m['role'].upper()}: {m['content'][:250]}" for m in history[-4:]
+        )
+        fast_llm = self.llm.get_llm(
+            tier="fast",
+            provider=provider,
+            temperature=0.0,
+            max_tokens=80,
+            enable_thinking=False,
+        )
+        prompt = (
+            "Rewrite the user's latest question into a standalone search query "
+            "ONLY if it uses pronouns or references ('it', 'that model', "
+            "'this paper') referring to the history.\n"
+            "If the latest question is about a new or unrelated topic "
+            "(like general coding or algorithms), return the latest question "
+            "UNCHANGED.\n"
+            "Return ONLY the query text.\n\n"
+            "History:\n"
+            f"{recent}\n\n"
+            f"Latest question: {question}"
+        )
+        return self.llm.strip_thinking(fast_llm.invoke(prompt).content) or question
+
+    def answer(
+        self,
+        question: str,
+        chat_history: list[dict[str, str]] | None = None,
+        provider: str | None = None,
+    ) -> str:
+        # Check SQLite (not Chroma) so empty Chroma triggers automatic self-heal rebuild
+        if self.repo.sqlite.count_items() == 0:
+            return "Your feed is empty. Click **Run Agent Sync** first."
+
+        history = chat_history or []
+        search_query = self._contextualize_query(question, history, provider)
+
+        # Layer 1: Distance-gated retrieval
+        docs = self.repo.vector.query_items(
+            search_query,
+            n_results=int(self.config.agent["rag_n_results"]),
+            max_distance=float(self.config.agent["rag_max_distance"]),
+        )
+        if not docs:
+            return (
+                "🛡️ **Out of Scope:** I can only answer questions grounded in "
+                "your curated DistillAI feed. "
+                "No matching updates were found for this query."
+            )
+
+        context = "\n\n---\n\n".join(docs)
+        gate_llm = self.llm.get_llm(
+            tier="fast",
+            provider=provider,
+            temperature=0.0,
+            max_tokens=200,
+            enable_thinking=False,
+        )
+
+        # Layer 2: Pre-generation strict answerability gate
+        gate_prompt = (
+            "You are a strict RAG guardrail. Decide whether the user's question "
+            "can be answered EXCLUSIVELY using facts explicitly written in the "
+            "Retrieved Documents below.\n"
+            "Set answerable=False if:\n"
+            "- The user asks to write code, scripts, tutorials, or algorithms "
+            "not explicitly shown in the documents.\n"
+            "- The user asks for general knowledge, math, or external facts "
+            "missing from the documents.\n\n"
+            "Retrieved Documents:\n"
+            f"{context}\n\n"
+            f"User Question: {search_query}"
+        )
+        gate = self.llm.invoke_structured(gate_llm, GroundedGate, gate_prompt)
+        if not gate.answerable:
+            return (
+                f"🛡️ **Not in Retrieved Feed:** {gate.reason}\n\n"
+                "I am restricted to answering strictly from facts explicitly "
+                "present in your curated DistillAI updates."
+            )
+
+        # Layer 3a: Zero-temperature strictly grounded generation
+        smart_llm = self.llm.get_llm(
+            tier="smart",
+            provider=provider,
+            temperature=0.0,
+            max_tokens=500,
+            enable_thinking=False,
+        )
+        system_prompt = (
+            "You are DistillAI, a strictly grounded AI news analyst.\n"
+            "MANDATORY RULES:\n"
+            "1. Answer ONLY using facts explicitly stated in the Curated "
+            "Updates below.\n"
+            "2. NEVER use outside knowledge, NEVER extrapolate, and NEVER write "
+            "code or scripts unless that exact code appears verbatim in the "
+            "Curated Updates.\n"
+            "3. If any part of the question is not explicitly supported, state "
+            "clearly that it is not mentioned in your feed.\n"
+            "4. Cite the exact item title(s) for every claim.\n"
+            "5. Never output internal reasoning or <think> tags.\n\n"
+            "Curated Updates:\n"
+            f"{context}"
+        )
+        messages: list[tuple[str, str]] = [("system", system_prompt)]
+        messages.extend(
+            ("human" if msg["role"] == "user" else "assistant", msg["content"])
+            for msg in history[-4:]
+        )
+        messages.append(("human", question))
+
+        draft = self.llm.strip_thinking(smart_llm.invoke(messages).content)
+
+        # Layer 3b: Post-generation faithfulness verifier
+        verify_prompt = (
+            "Verify whether EVERY claim, metric, entity, and code snippet in "
+            "the Draft Answer is explicitly supported by the Retrieved "
+            "Documents.\n"
+            "If the draft adds any external knowledge, invented code, or "
+            "unsupported detail, set is_grounded=False.\n\n"
+            "Retrieved Documents:\n"
+            f"{context}\n\n"
+            "Draft Answer:\n"
+            f"{draft}"
+        )
+        check = self.llm.invoke_structured(gate_llm, GroundednessCheck, verify_prompt)
+        if not check.is_grounded:
+            return (
+                "🛡️ **Blocked Ungrounded Response:** The draft included details "
+                f"not present in your feed ({check.unsupported_claim}).\n\n"
+                "Try asking specifically about the summaries, tags, or "
+                "takeaways recorded in your curated updates."
+            )
+        return draft
+
+
+============================================================
+FILE: src/distillai/config.py
+============================================================
+import os
+import tomllib
+from pathlib import Path
+from typing import Any
+
+
+class AppConfig:
+    """Single source of truth loading config/*.toml and ensuring data/ exists."""
+
+    def __init__(self, root_dir: str | Path | None = None):
+        env_root = os.getenv("DISTILLAI_ROOT")
+        self.root_dir = Path(
+            root_dir or env_root or self._find_project_root()
+        ).resolve()
+        self.config_dir = self.root_dir / "config"
+
+        self.app = self._load_toml("app.toml")
+        self.sources_cfg = self._load_toml("sources.toml")
+        self.topics_cfg = self._load_toml("topics.toml")
+
+        paths = self.app["paths"]
+        self.data_dir = (self.root_dir / paths["data_dir"]).resolve()
+        self.sqlite_path = (self.root_dir / paths["sqlite_db"]).resolve()
+        self.chroma_path = (self.root_dir / paths["chroma_dir"]).resolve()
+        self.eval_cache_path = (self.root_dir / paths["eval_cache"]).resolve()
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+
+    @staticmethod
+    def _find_project_root() -> Path:
+        here = Path(__file__).resolve()
+        for parent in [here.parent, *here.parents]:
+            if (parent / "config" / "app.toml").exists():
+                return parent
+        return Path.cwd()
+
+    def _load_toml(self, filename: str) -> dict[str, Any]:
+        path = self.config_dir / filename
+        with open(path, "rb") as f:
+            return tomllib.load(f)
+
+    @property
+    def agent(self) -> dict[str, Any]:
+        return self.app["agent"]
+
+    @property
+    def llm(self) -> dict[str, Any]:
+        return self.app["llm"]
+
+    @property
+    def default_settings(self) -> dict[str, Any]:
+        return dict(self.app["defaults"])
+
+    @property
+    def timeline_days(self) -> dict[str, int]:
+        return dict(self.app["timelines"])
+
+    @property
+    def supported_platforms(self) -> list[str]:
+        return list(self.sources_cfg["supported_platforms"])
+
+    @property
+    def default_sources(self) -> list[dict[str, Any]]:
+        return list(self.sources_cfg["sources"])
+
+    @property
+    def platform_templates(self) -> dict[str, dict[str, str]]:
+        return dict(self.sources_cfg["platform_templates"])
+
+    @property
+    def curated_topics(self) -> list[str]:
+        return list(self.topics_cfg["curated_topics"])
+
+    @property
+    def resource_icons(self) -> dict[str, str]:
+        return dict(self.topics_cfg["resource_icons"])
+
+    @property
+    def category_hints(self) -> dict[str, list[str]]:
+        return dict(self.topics_cfg["category_hints"])
+
+
+============================================================
+FILE: src/distillai/evaluation/suite.py
+============================================================
+import json
+import os
+import time
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any
+
+from dotenv import load_dotenv
+
+from distillai.agents.pipeline import DistillPipeline
+from distillai.config import AppConfig
+from distillai.llm.factory import LLMFactory
+from distillai.models import JudgeScore, SyntheticDataset, SyntheticSample
+from distillai.storage.repository import DistillRepository
+
+
+class EvalSuite:
+    """Synthetic Signal-vs-Noise benchmark with concurrent LLM-as-a-Judge scoring."""
+
+    def __init__(
+        self, pipeline: DistillPipeline, llm_factory: LLMFactory, config: AppConfig
+    ):
+        self.pipeline = pipeline
+        self.llm = llm_factory
+        self.cache_path = config.eval_cache_path
+
+    def generate_dataset(
+        self, n: int = 6, provider: str | None = None, use_cache: bool = True
+    ) -> list[SyntheticSample]:
+        if use_cache and self.cache_path.exists():
+            with open(self.cache_path) as f:
+                return [SyntheticSample(**row) for row in json.load(f)]
+
+        smart_llm = self.llm.get_llm(
+            tier="smart",
+            provider=provider,
+            temperature=0.7,
+            max_tokens=1400,
+            enable_thinking=False,
+        )
+        prompt = (
+            f"Generate {n} concise synthetic AI news items "
+            "(half high-signal, half noise/hype).\n"
+            "Keep each raw_content to 2-3 short sentences max.\n"
+            "- HIGH SIGNAL (expected_high_signal=True): concrete arXiv papers "
+            "with benchmark gains, open-weight model releases, vLLM/inference "
+            "repos, NeurIPS papers.\n"
+            "- LOW SIGNAL / NOISE (expected_high_signal=False): generic "
+            "LinkedIn fluff, clickbait blogs, vague funding PR with no "
+            "technical details."
+        )
+        ds = self.llm.invoke_structured(smart_llm, SyntheticDataset, prompt)
+        self.cache_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.cache_path, "w") as f:
+            json.dump([s.model_dump() for s in ds.samples], f, indent=2)
+        return ds.samples
+
+    def _eval_one(
+        self, args: tuple[int, SyntheticSample, str | None, float]
+    ) -> dict[str, Any]:
+        idx, s, provider, threshold = args
+        judge_llm = self.llm.get_llm(
+            tier="smart",
+            provider=provider,
+            temperature=0.0,
+            max_tokens=300,
+            enable_thinking=False,
+        )
+        state = {
+            "id": f"eval_{idx}",
+            "title": s.title,
+            "url": "https://example.com",
+            "source_name": s.source_name,
+            "platform": "Eval",
+            "category": s.category,
+            "resource_type": "Paper" if "paper" in s.category.lower() else "News",
+            "trust_score": 0.8,
+            "raw_content": s.raw_content,
+            "settings": {
+                "provider": provider,
+                "no_filter": True,
+                "min_score": threshold,
+                "technical_depth": 3,
+                "trust_weight": 0.2,
+            },
+            "is_duplicate": False,
+            "relevance_score": 0.0,
+            "summary": "",
+            "why_it_matters": "",
+            "tags": [],
+            "eval_passed": False,
+            "eval_critique": "",
+            "retries": 0,
+        }
+        graded = self.pipeline.grade_relevance_node(state)
+        pred_high = graded["relevance_score"] >= threshold
+
+        faith = density = None
+        if pred_high:
+            distilled = self.pipeline.distill_node(graded)
+            j_prompt = f"""Evaluate this AI news summary against its source.
+Source: {s.title} — {s.raw_content}
+Summary: {distilled["summary"]}
+Why it matters: {distilled["why_it_matters"]}"""
+            j_res = self.llm.invoke_structured(judge_llm, JudgeScore, j_prompt)
+            faith, density = j_res.faithfulness, j_res.signal_density
+
+        return {
+            "expected": s.expected_high_signal,
+            "pred_high": pred_high,
+            "faith": faith,
+            "density": density,
+            "row": {
+                "Title": s.title[:48],
+                "Expected": "Signal" if s.expected_high_signal else "Noise",
+                "Score": graded["relevance_score"],
+                "Predicted": "Signal" if pred_high else "Noise",
+                "Faithfulness (/5)": faith,
+                "Density (/5)": density,
+            },
+        }
+
+    def run(
+        self,
+        provider: str | None = None,
+        threshold: float = 6.5,
+        use_cache: bool = True,
+    ) -> dict[str, Any]:
+        t0 = time.time()
+        samples = self.generate_dataset(n=6, provider=provider, use_cache=use_cache)
+        workers = (
+            1
+            if (provider or os.getenv("LLM_PROVIDER") or "").lower() == "openrouter"
+            else 4
+        )
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            outcomes = list(
+                pool.map(
+                    self._eval_one,
+                    [(i, s, provider, threshold) for i, s in enumerate(samples)],
+                )
+            )
+
+        tp = fp = tn = fn = 0
+        faith_scores, density_scores, rows = [], [], []
+        for o in outcomes:
+            if o["pred_high"] and o["expected"]:
+                tp += 1
+            elif o["pred_high"] and not o["expected"]:
+                fp += 1
+            elif not o["pred_high"] and not o["expected"]:
+                tn += 1
+            else:
+                fn += 1
+            if o["faith"] is not None:
+                faith_scores.append(o["faith"])
+                density_scores.append(o["density"])
+            rows.append(o["row"])
+
+        precision = tp / max(1, tp + fp)
+        recall = tp / max(1, tp + fn)
+        f1 = 2 * precision * recall / max(1e-9, precision + recall)
+        return {
+            "precision": round(precision, 2),
+            "recall": round(recall, 2),
+            "f1": round(f1, 2),
+            "avg_faithfulness": round(sum(faith_scores) / max(1, len(faith_scores)), 2),
+            "avg_signal_density": round(
+                sum(density_scores) / max(1, len(density_scores)), 2
+            ),
+            "elapsed_sec": round(time.time() - t0, 1),
+            "rows": rows,
+        }
+
+
+def main() -> None:
+    load_dotenv()
+    cfg = AppConfig()
+    repo = DistillRepository(cfg)
+    llm_factory = LLMFactory(cfg)
+    pipeline = DistillPipeline(repo, llm_factory)
+    suite = EvalSuite(pipeline, llm_factory, cfg)
+    res = suite.run()
+    print(json.dumps({k: v for k, v in res.items() if k != "rows"}, indent=2))
+
+
+if __name__ == "__main__":
+    main()
+
+
+============================================================
+FILE: src/distillai/ingestion/fetcher.py
+============================================================
+import hashlib
+import math
+import os
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import UTC, datetime
+from typing import Any, ClassVar
+
+import feedparser
+import requests
+
+from distillai.storage.repository import DistillRepository
+
+
+class FeedIngestor:
+    """Parallel multi-platform feed fetcher with serialized arXiv throttling."""
+
+    HEADERS: ClassVar[dict[str, str]] = {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) DistillAI/2.0"
+    }
+
+    def __init__(self, repo: DistillRepository):
+        self.repo = repo
+        self.config = repo.config
+        self._arxiv_lock = threading.Lock()
+        self._last_arxiv_ts = 0.0
+
+    @staticmethod
+    def _make_id(url: str) -> str:
+        return hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
+
+    @staticmethod
+    def _entry_published_iso(entry: Any) -> str:
+        parsed = entry.get("published_parsed") or entry.get("updated_parsed")
+        if parsed:
+            try:
+                return datetime.fromtimestamp(time.mktime(parsed), tz=UTC).isoformat()
+            except Exception:
+                pass
+        return datetime.now(UTC).isoformat()
+
+    @staticmethod
+    def _log_scale(val: int, ref: float) -> float:
+        return (
+            0.0
+            if val <= 0
+            else min(10.0, round(10.0 * math.log1p(val) / math.log1p(ref), 2))
+        )
+
+    @staticmethod
+    def _infer_resource_type(stype: str, platform: str) -> str:
+        if stype in ("arxiv", "hf_papers", "openreview", "openalex") or platform in (
+            "arXiv",
+            "ICML & NeurIPS",
+        ):
+            return "Paper"
+        if stype == "github":
+            return "Repo"
+        if stype == "hf_models":
+            return "Model"
+        if platform in ("Reddit", "Hacker News", "LinkedIn"):
+            return "Discussion"
+        if platform in ("Medium", "Substack") or (
+            platform == "Hugging Face" and stype == "rss"
+        ):
+            return "Blog"
+        return "News"
+
+    @staticmethod
+    def _reconstruct_abstract(inv_idx: dict[str, list[int]] | None) -> str:
+        if not inv_idx:
+            return ""
+        pos_map = {
+            pos: word for word, positions in inv_idx.items() for pos in positions
+        }
+        return " ".join(pos_map[i] for i in sorted(pos_map))
+
+    def _fetch_single(
+        self, src: dict[str, Any], max_per_source: int
+    ) -> tuple[str, list[dict[str, Any]], str]:
+        stype = src["source_type"]
+        platform = src.get("platform", "Other")
+        res_type = self._infer_resource_type(stype, platform)
+        throttle = float(self.config.agent["arxiv_throttle_sec"])
+        items: list[dict[str, Any]] = []
+
+        try:
+            if stype in ("arxiv", "rss"):
+                if stype == "arxiv":
+                    with self._arxiv_lock:
+                        wait = throttle - (time.time() - self._last_arxiv_ts)
+                        if wait > 0:
+                            time.sleep(wait)
+                        resp = requests.get(
+                            src["url"], headers=self.HEADERS, timeout=15
+                        )
+                        self._last_arxiv_ts = time.time()
+                else:
+                    resp = requests.get(src["url"], headers=self.HEADERS, timeout=12)
+                resp.raise_for_status()
+                feed = feedparser.parse(resp.content)
+                for entry in feed.entries[:max_per_source]:
+                    url = entry.get("link", "")
+                    if not url:
+                        continue
+                    items.append(
+                        {
+                            "id": self._make_id(url),
+                            "title": entry.get("title", "").replace("\n", " ").strip(),
+                            "url": url,
+                            "source_name": src["name"],
+                            "platform": platform,
+                            "category": src["category"],
+                            "resource_type": res_type,
+                            "trust_score": src["trust_score"],
+                            "published_at": self._entry_published_iso(entry),
+                            "upvotes": 0,
+                            "stars": 0,
+                            "likes": 0,
+                            "downloads": 0,
+                            "comments": 0,
+                            "virality_score": 5.0,
+                            "community_score": 5.0,
+                            "raw_content": (
+                                entry.get("summary", "") or entry.get("description", "")
+                            )[:1600],
+                        }
+                    )
+
+            elif stype == "hf_papers":
+                resp = requests.get(src["url"], headers=self.HEADERS, timeout=12)
+                resp.raise_for_status()
+                for entry in resp.json()[:max_per_source]:
+                    paper = entry.get("paper", {})
+                    url = f"https://huggingface.co/papers/{paper.get('id', '')}"
+                    upvotes = int(
+                        paper.get("upvotes", 0) or entry.get("numUpvotes", 0) or 0
+                    )
+                    comments = int(entry.get("numComments", 0) or 0)
+                    com_score = self._log_scale(upvotes + comments * 2, 150)
+                    items.append(
+                        {
+                            "id": self._make_id(url),
+                            "title": paper.get("title", "").strip(),
+                            "url": url,
+                            "source_name": src["name"],
+                            "platform": platform,
+                            "category": src["category"],
+                            "resource_type": "Paper",
+                            "trust_score": src["trust_score"],
+                            "published_at": paper.get("publishedAt")
+                            or entry.get("publishedAt")
+                            or datetime.now(UTC).isoformat(),
+                            "upvotes": upvotes,
+                            "stars": 0,
+                            "likes": 0,
+                            "downloads": 0,
+                            "comments": comments,
+                            "virality_score": max(4.5, com_score),
+                            "community_score": max(4.5, com_score),
+                            "raw_content": (paper.get("summary", "") or "")[:1600],
+                        }
+                    )
+
+            elif stype == "hf_models":
+                resp = requests.get(src["url"], headers=self.HEADERS, timeout=12)
+                resp.raise_for_status()
+                for m in resp.json()[:max_per_source]:
+                    mid = m.get("id", "")
+                    if not mid:
+                        continue
+                    url = f"https://huggingface.co/{mid}"
+                    likes = int(m.get("likes", 0) or 0)
+                    downloads = int(m.get("downloads", 0) or 0)
+                    pub_iso = (
+                        m.get("lastModified")
+                        or m.get("createdAt")
+                        or datetime.now(UTC).isoformat()
+                    )
+                    com_score = round(
+                        0.5 * self._log_scale(likes, 1000)
+                        + 0.5 * self._log_scale(downloads, 100000),
+                        2,
+                    )
+                    tags = ", ".join(m.get("tags", [])[:8])
+                    items.append(
+                        {
+                            "id": self._make_id(url),
+                            "title": f"HF Model Release: {mid}",
+                            "url": url,
+                            "source_name": src["name"],
+                            "platform": platform,
+                            "category": src["category"],
+                            "resource_type": "Model",
+                            "trust_score": src["trust_score"],
+                            "published_at": pub_iso,
+                            "upvotes": 0,
+                            "stars": 0,
+                            "likes": likes,
+                            "downloads": downloads,
+                            "comments": 0,
+                            "virality_score": max(5.0, com_score),
+                            "community_score": max(5.0, com_score),
+                            "raw_content": (
+                                f"Pipeline: {m.get('pipeline_tag')} | Likes: {likes} | "
+                                f"Downloads: {downloads} | Last Modified: {pub_iso} | "
+                                f"Tags: {tags}"
+                            ),
+                        }
+                    )
+
+            elif stype == "github":
+                headers = {**self.HEADERS, "Accept": "application/vnd.github+json"}
+                if token := os.getenv("GITHUB_TOKEN"):
+                    headers["Authorization"] = f"Bearer {token}"
+                resp = requests.get(src["url"], headers=headers, timeout=12)
+                resp.raise_for_status()
+                for repo in resp.json().get("items", [])[:max_per_source]:
+                    url = repo.get("html_url", "")
+                    stars = int(repo.get("stargazers_count", 0) or 0)
+                    forks = int(repo.get("forks_count", 0) or 0)
+                    com_score = self._log_scale(stars + forks * 3, 15000)
+                    items.append(
+                        {
+                            "id": self._make_id(url),
+                            "title": repo["full_name"],
+                            "url": url,
+                            "source_name": src["name"],
+                            "platform": platform,
+                            "category": src["category"],
+                            "resource_type": "Repo",
+                            "trust_score": src["trust_score"],
+                            "published_at": repo.get("pushed_at")
+                            or repo.get("updated_at")
+                            or datetime.now(UTC).isoformat(),
+                            "upvotes": 0,
+                            "stars": stars,
+                            "likes": 0,
+                            "downloads": 0,
+                            "comments": forks,
+                            "virality_score": max(4.5, com_score),
+                            "community_score": max(4.5, com_score),
+                            "raw_content": (
+                                f"Stars: {stars} | Forks: {forks} | "
+                                f"Language: {repo.get('language')} | "
+                                f"Topics: {repo.get('topics', [])} | "
+                                f"{repo.get('description', '')}"
+                            ),
+                        }
+                    )
+
+            elif stype == "hn":
+                resp = requests.get(src["url"], headers=self.HEADERS, timeout=12)
+                resp.raise_for_status()
+                for hit in resp.json().get("hits", [])[:max_per_source]:
+                    url = (
+                        hit.get("url")
+                        or f"https://news.ycombinator.com/item?id={hit['objectID']}"
+                    )
+                    pts = int(hit.get("points", 0) or 0)
+                    cmts = int(hit.get("num_comments", 0) or 0)
+                    vir = self._log_scale(pts + cmts * 2, 400)
+                    items.append(
+                        {
+                            "id": self._make_id(url),
+                            "title": hit.get("title", ""),
+                            "url": url,
+                            "source_name": src["name"],
+                            "platform": platform,
+                            "category": src["category"],
+                            "resource_type": "Discussion",
+                            "trust_score": src["trust_score"],
+                            "published_at": hit.get("created_at")
+                            or datetime.now(UTC).isoformat(),
+                            "upvotes": pts,
+                            "stars": 0,
+                            "likes": 0,
+                            "downloads": 0,
+                            "comments": cmts,
+                            "virality_score": max(4.0, vir),
+                            "community_score": max(4.0, vir),
+                            "raw_content": (
+                                f"HN Points: {pts} | Comments: {cmts} | "
+                                f"{hit.get('story_text') or hit.get('title', '')}"
+                            ),
+                        }
+                    )
+            elif stype == "openalex":
+                oa_headers = {
+                    "User-Agent": "DistillAI/2.0 (mailto:distillai@local.dev)"
+                }
+                resp = requests.get(src["url"], headers=oa_headers, timeout=12)
+                resp.raise_for_status()
+                for work in resp.json().get("results", [])[:max_per_source]:
+                    title = (
+                        work.get("display_name") or work.get("title") or ""
+                    ).strip()
+                    loc = work.get("primary_location") or {}
+                    url = (
+                        loc.get("landing_page_url")
+                        or work.get("doi")
+                        or work.get("id", "")
+                    )
+                    if not title or not url:
+                        continue
+                    cites = int(work.get("cited_by_count", 0) or 0)
+                    pub_date = work.get("publication_date") or datetime.now(
+                        UTC
+                    ).strftime("%Y-%m-%d")
+                    abstract = self._reconstruct_abstract(
+                        work.get("abstract_inverted_index")
+                    )
+                    venue = (loc.get("source") or {}).get("display_name") or src["name"]
+                    com_score = self._log_scale(cites, 100)
+                    items.append(
+                        {
+                            "id": self._make_id(url),
+                            "title": title,
+                            "url": url,
+                            "source_name": src["name"],
+                            "platform": platform,
+                            "category": "Papers",
+                            "resource_type": "Paper",
+                            "trust_score": src["trust_score"],
+                            "published_at": f"{pub_date}T00:00:00+00:00",
+                            "upvotes": cites,
+                            "stars": 0,
+                            "likes": 0,
+                            "downloads": 0,
+                            "comments": 0,
+                            "virality_score": max(5.5, com_score),
+                            "community_score": max(5.5, com_score),
+                            "raw_content": (
+                                f"Venue: {venue} | Citations: {cites} | "
+                                f"{abstract[:1500]}"
+                            ),
+                        }
+                    )
+
+            return src["name"], items, f"OK ({len(items)} items)"
+        except Exception as e:
+            err = f"ERROR: {str(e)[:90]}"
+            print(f"[Ingest Warning] {src['name']}: {err}", flush=True)
+            return src["name"], [], err
+
+    def fetch_all(
+        self, max_per_source: int = 3, block_keywords: str = ""
+    ) -> tuple[list[dict[str, Any]], dict[str, str]]:
+        sources = [
+            s
+            for s in self.repo.sqlite.get_sources(only_supported=True)
+            if s["active"] == 1
+        ]
+        block_kws = [k.strip().lower() for k in block_keywords.split(",") if k.strip()]
+        raw_items: list[dict[str, Any]] = []
+        report: dict[str, str] = {}
+        seen_ids = set()
+
+        max_workers = int(self.config.agent["ingest_max_workers"])
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            futures = {
+                pool.submit(self._fetch_single, src, max_per_source): src["name"]
+                for src in sources
+            }
+            for fut in as_completed(futures):
+                sname, items, status = fut.result()
+                report[sname] = status
+                for item in items:
+                    if item["id"] in seen_ids:
+                        continue
+                    haystack = f"{item['title']} {item['raw_content']}".lower()
+                    if any(bk in haystack for bk in block_kws):
+                        continue
+                    seen_ids.add(item["id"])
+                    raw_items.append(item)
+
+        return raw_items, report
+
+
+============================================================
+FILE: src/distillai/llm/factory.py
+============================================================
+import json
+import os
+import re
+import time
+from typing import Any, TypeVar
+
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_openai import ChatOpenAI
+from pydantic import BaseModel
+
+from distillai.config import AppConfig
+
+T = TypeVar("T", bound=BaseModel)
+
+
+class LLMFactory:
+    """Routes fast/smart inference calls across Kaggle vLLM, Gemini, and OpenRouter."""
+
+    def __init__(self, config: AppConfig):
+        self.config = config
+
+    def get_llm(
+        self,
+        tier: str = "fast",
+        provider: str | None = None,
+        temperature: float = 0.1,
+        max_tokens: int | None = None,
+        enable_thinking: bool | None = None,
+    ) -> ChatOpenAI | ChatGoogleGenerativeAI:
+        llm_cfg = self.config.llm
+        prov = str(
+            provider or os.getenv("LLM_PROVIDER") or llm_cfg["default_provider"]
+        ).lower()
+        is_fast = tier == "fast"
+        tok_cap = max_tokens or (
+            llm_cfg["fast_max_tokens"] if is_fast else llm_cfg["smart_max_tokens"]
+        )
+        use_thinking = (not is_fast) if enable_thinking is None else enable_thinking
+
+        if prov == "gemini":
+            model = os.getenv(
+                "GEMINI_FAST_MODEL" if is_fast else "GEMINI_SMART_MODEL",
+                llm_cfg["gemini_fast_model"]
+                if is_fast
+                else llm_cfg["gemini_smart_model"],
+            )
+            kwargs = {} if use_thinking else {"thinking_budget": 0}
+            return ChatGoogleGenerativeAI(
+                model=model,
+                google_api_key=os.getenv("GEMINI_API_KEY"),
+                temperature=temperature,
+                max_output_tokens=tok_cap,
+                timeout=30 if is_fast else 90,
+                max_retries=2,
+                **kwargs,
+            )
+
+        if prov == "openrouter":
+            model = os.getenv(
+                "OPENROUTER_FAST_MODEL" if is_fast else "OPENROUTER_SMART_MODEL",
+                llm_cfg["openrouter_fast_model"]
+                if is_fast
+                else llm_cfg["openrouter_smart_model"],
+            )
+            extra_body = {"reasoning": {"enabled": False}} if not use_thinking else None
+            return ChatOpenAI(  # type: ignore[call-arg]
+                model=model,
+                api_key=os.getenv("OPENROUTER_API_KEY"),
+                base_url="https://openrouter.ai/api/v1",
+                temperature=temperature,
+                max_tokens=tok_cap,
+                timeout=30,
+                max_retries=1,
+                default_headers={
+                    "HTTP-Referer": "http://localhost:8501",
+                    "X-Title": "DistillAI",
+                },
+                extra_body=extra_body,
+            )
+
+        if prov == "kaggle_vllm":
+            base_url = os.getenv(
+                "KAGGLE_FAST_URL" if is_fast else "KAGGLE_SMART_URL",
+                os.getenv("KAGGLE_BASE_URL"),
+            )
+            model = os.getenv(
+                "KAGGLE_FAST_MODEL" if is_fast else "KAGGLE_SMART_MODEL",
+                os.getenv("KAGGLE_MODEL_NAME", llm_cfg["kaggle_default_model"]),
+            )
+            extra_body = (
+                {"chat_template_kwargs": {"enable_thinking": use_thinking}}
+                if (model and "Qwen3" in model)
+                else None
+            )
+            return ChatOpenAI(  # type: ignore[call-arg]
+                model=model,
+                api_key=os.getenv("KAGGLE_API_KEY", "kaggle-demo-key"),
+                base_url=base_url,
+                temperature=temperature,
+                max_tokens=tok_cap,
+                timeout=35 if is_fast else 90,
+                max_retries=1,
+                extra_body=extra_body,
+            )
+
+        raise ValueError(f"Unsupported LLM_PROVIDER: {prov}")
+
+    @staticmethod
+    def strip_thinking(text: str) -> str:
+        cleaned = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+        return re.sub(r"^<think>\s*", "", cleaned).strip()
+
+    def invoke_structured(self, llm: Any, schema: type[T], prompt: str) -> T:
+        for attempt in range(3):
+            try:
+                return llm.with_structured_output(schema).invoke(prompt)
+            except Exception as e:
+                err = str(e)
+                if any(
+                    k in err for k in ("504", "DEADLINE_EXCEEDED", "503", "UNAVAILABLE")
+                ):
+                    wait = 3 * (attempt + 1)
+                    print(f"[Transient {err[:40]}] Retrying in {wait}s...", flush=True)
+                    time.sleep(wait)
+                    continue
+                if any(
+                    k in err
+                    for k in (
+                        "Error code: 429",
+                        "HTTP 429",
+                        "RESOURCE_EXHAUSTED",
+                        "Error code: 401",
+                        "Error code: 403",
+                        "Error code: 404",
+                    )
+                ):
+                    print(f"[API ERROR] {err[:200]}", flush=True)
+                    raise
+
+                json_prompt = (
+                    f"{prompt}\n\n"
+                    "Return ONLY a compact valid JSON object matching this schema:\n"
+                    f"{json.dumps(schema.model_json_schema())}\n"
+                    "No markdown fences, no extra text."
+                )
+                raw = self.strip_thinking(llm.invoke(json_prompt).content)
+                match = re.search(r"\{.*\}", raw, re.DOTALL)
+                if not match:
+                    if attempt < 2:
+                        continue
+                    raise ValueError(f"Failed to parse JSON: {raw[:200]}") from e
+                return schema.model_validate_json(match.group(0))
+
+        raise TimeoutError("Model failed after 3 attempts.")
+
+    def get_dynamic_providers(self) -> list[tuple[str, str]]:
+        opts = []
+        if os.getenv("KAGGLE_FAST_URL") or os.getenv("KAGGLE_BASE_URL"):
+            m = os.getenv("KAGGLE_FAST_MODEL", os.getenv("KAGGLE_MODEL_NAME", "vLLM"))
+            opts.append(("kaggle_vllm", f"kaggle_vllm ({m.split('/')[-1]}) ✅"))
+        else:
+            opts.append(("kaggle_vllm", "kaggle_vllm (set KAGGLE_FAST_URL)"))
+
+        if os.getenv("GEMINI_API_KEY"):
+            opts.append(
+                (
+                    "gemini",
+                    f"gemini ({os.getenv('GEMINI_FAST_MODEL', 'flash-lite')}) ✅",
+                )
+            )
+        else:
+            opts.append(("gemini", "gemini (set GEMINI_API_KEY)"))
+
+        if os.getenv("OPENROUTER_API_KEY"):
+            opts.append(("openrouter", "openrouter (free tier) ✅"))
+        else:
+            opts.append(("openrouter", "openrouter (set OPENROUTER_API_KEY)"))
+        return opts
+
+
+============================================================
+FILE: src/distillai/models.py
+============================================================
+from typing import Any, TypedDict
+
+from pydantic import BaseModel, Field
+
+
+class RelevanceGrade(BaseModel):
+    score: float = Field(
+        ..., ge=0, le=10, description="Overall signal-to-noise score 0-10"
+    )
+    research_depth: float = Field(
+        ..., ge=0, le=10, description="Technical/research rigor 0-10"
+    )
+    reason: str = Field(..., description="Brief justification")
+
+
+class DistilledSignal(BaseModel):
+    summary: str = Field(
+        ..., description="Concise bullet points grounded strictly in source"
+    )
+    why_it_matters: str = Field(
+        ..., description="1 sentence on practical AI engineering impact"
+    )
+    tags: list[str] = Field(..., max_length=4, description="Up to 4 concise topic tags")
+
+
+class EvalCheck(BaseModel):
+    passed: bool = Field(
+        ..., description="True if faithful to source and appropriately concise"
+    )
+    critique: str = Field(..., description="Specific issue to fix if failed")
+
+
+class PersonaProfile(BaseModel):
+    rules: list[str] = Field(
+        ..., max_length=5, description="Up to 5 concise preference rules"
+    )
+
+
+class GroundedGate(BaseModel):
+    answerable: bool = Field(
+        ...,
+        description=(
+            "True ONLY if answerable strictly from facts explicitly stated "
+            "in the retrieved documents without external knowledge or "
+            "writing new code."
+        ),
+    )
+    reason: str = Field(
+        ..., description="One-line explanation of what is present or missing"
+    )
+
+
+class GroundednessCheck(BaseModel):
+    is_grounded: bool = Field(
+        ...,
+        description=(
+            "True ONLY if every claim, number, entity, and code snippet "
+            "is explicitly supported by the retrieved context."
+        ),
+    )
+    unsupported_claim: str = Field(
+        ..., description="Unsupported detail if any, else 'none'"
+    )
+
+
+class SyntheticSample(BaseModel):
+    title: str
+    source_name: str
+    category: str
+    raw_content: str
+    expected_high_signal: bool = Field(
+        ..., description="True if genuine AI engineering signal, False if hype/noise"
+    )
+    rationale: str
+
+
+class SyntheticDataset(BaseModel):
+    samples: list[SyntheticSample]
+
+
+class JudgeScore(BaseModel):
+    faithfulness: int = Field(
+        ..., ge=1, le=5, description="1=hallucinated, 5=100% grounded in source"
+    )
+    signal_density: int = Field(
+        ..., ge=1, le=5, description="1=fluff, 5=crisp actionable facts"
+    )
+    verdict: str
+
+
+class ItemState(TypedDict, total=False):
+    id: str
+    title: str
+    url: str
+    source_name: str
+    platform: str
+    category: str
+    resource_type: str
+    trust_score: float
+    published_at: str
+    upvotes: int
+    stars: int
+    likes: int
+    downloads: int
+    comments: int
+    virality_score: float
+    community_score: float
+    research_depth_score: float
+    raw_content: str
+    settings: dict[str, Any]
+    is_duplicate: bool
+    relevance_score: float
+    summary: str
+    why_it_matters: str
+    tags: list[str]
+    eval_passed: bool
+    eval_critique: str
+    retries: int
+
+
+============================================================
+FILE: src/distillai/storage/repository.py
+============================================================
+import math
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from distillai.config import AppConfig
+from distillai.storage.sqlite_store import SQLiteStore
+from distillai.storage.vector_store import ChromaVectorStore
+
+
+class DistillRepository:
+    """Facade for SQLite, Chroma, ranking, and topic extraction."""
+
+    def __init__(self, config: AppConfig):
+        self.config = config
+        self.sqlite = SQLiteStore(config)
+        self.sqlite.init_schema()
+        self.vector = ChromaVectorStore(
+            config, fetch_all_items_fn=self.sqlite.get_all_items
+        )
+
+    @staticmethod
+    def _parse_iso(dt_str: str | None) -> datetime:
+        if not dt_str:
+            return datetime.now(UTC)
+        try:
+            dt = datetime.fromisoformat(dt_str)
+            return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
+        except Exception:
+            return datetime.now(UTC)
+
+    def save_item(self, item: dict[str, Any]) -> None:
+        self.sqlite.save_item(item)
+        self.vector.upsert_item(item)
+
+    def record_feedback(self, item_id: str, vote: int) -> tuple[bool, bool]:
+        changed, should_refresh, payload = self.sqlite.record_vote(item_id, vote)
+        if changed and payload:
+            self.vector.upsert_feedback(item_id, payload)
+        return changed, should_refresh
+
+    def compute_ranked_feed(
+        self,
+        timeline: str = "Monthly",
+        min_score: float = 6.0,
+        resource_type: str = "All",
+        topic_filter: str | None = None,
+        settings: dict[str, Any] | None = None,
+    ) -> list[dict[str, Any]]:
+        cfg = settings or self.sqlite.get_user_settings()
+        days = self.config.timeline_days.get(timeline, 30)
+        now = datetime.now(UTC)
+        cutoff = now - timedelta(days=days)
+
+        boost_kws = [
+            k.strip().lower()
+            for k in cfg.get("boost_keywords", "").split(",")
+            if k.strip()
+        ]
+        block_kws = [
+            k.strip().lower()
+            for k in cfg.get("block_keywords", "").split(",")
+            if k.strip()
+        ]
+
+        w_vir = float(cfg.get("w_virality", 0.25))
+        w_rec = float(cfg.get("w_recency", 0.25))
+        w_res = float(cfg.get("w_research_depth", 0.30))
+        w_com = float(cfg.get("w_community", 0.20))
+        w_sum = max(1e-6, w_vir + w_rec + w_res + w_com)
+
+        ranked: list[dict[str, Any]] = []
+        for item in self.sqlite.get_all_items(min_score=min_score):
+            pub_dt = self._parse_iso(item.get("published_at") or item.get("created_at"))
+            if timeline != "All" and pub_dt < cutoff:
+                continue
+            if (
+                resource_type != "All"
+                and item.get("resource_type", "News") != resource_type
+            ):
+                continue
+
+            haystack = (
+                f"{item['title']} {item['summary']} {item['tags']} "
+                f"{item['source_name']} {item.get('platform', '')}"
+            ).lower()
+            if any(bk in haystack for bk in block_kws):
+                continue
+            if topic_filter:
+                tf = topic_filter.lower()
+                item_tags = [
+                    t.strip().lower()
+                    for t in (item.get("tags") or "").split(",")
+                    if t.strip()
+                ]
+                if tf not in item_tags and tf not in haystack:
+                    continue
+
+            age_days = max(0.0, (now - pub_dt).total_seconds() / 86400.0)
+            recency_score = 10.0 * math.exp(-age_days / max(1.0, min(days, 90) * 0.6))
+            weighted = (
+                w_vir * float(item.get("virality_score") or 5.0)
+                + w_rec * recency_score
+                + w_res
+                * float(item.get("research_depth_score") or item["relevance_score"])
+                + w_com * float(item.get("community_score") or 5.0)
+            ) / w_sum
+
+            boost_hits = sum(1 for kw in boost_kws if kw in haystack)
+            kw_boost = min(2.0, boost_hits * 0.7)
+            item["rank_score"] = min(
+                10.0,
+                round(
+                    0.55 * float(item["relevance_score"]) + 0.45 * weighted + kw_boost,
+                    1,
+                ),
+            )
+            item["published_date"] = pub_dt.strftime("%Y-%m-%d")
+            item["boost_hits"] = boost_hits
+            ranked.append(item)
+
+        ranked.sort(
+            key=lambda x: (x["rank_score"], x.get("published_at") or ""), reverse=True
+        )
+        return ranked
+
+    def _classify_topic(self, tag: str) -> str:
+        tl = tag.lower()
+        for cat, hints in self.config.category_hints.items():
+            if any(h in tl for h in hints):
+                return cat
+        return "🔬 Research / Domain"
+
+    def get_dynamic_topics(
+        self,
+        timeline: str = "Monthly",
+        min_score: float = 6.0,
+        settings: dict[str, Any] | None = None,
+    ) -> list[dict[str, Any]]:
+        items = self.compute_ranked_feed(
+            timeline=timeline, min_score=min_score, settings=settings
+        )
+        buckets: dict[str, dict[str, Any]] = {}
+        for it in items:
+            seen = set()
+            for raw_tag in [
+                t.strip() for t in (it.get("tags") or "").split(",") if t.strip()
+            ]:
+                key = raw_tag.lower()
+                if key in seen or key in ("ai", "general"):
+                    continue
+                seen.add(key)
+                if key not in buckets:
+                    display = (
+                        raw_tag
+                        if any(ch.isupper() for ch in raw_tag)
+                        else raw_tag.title()
+                    )
+                    buckets[key] = {
+                        "name": display,
+                        "key": key,
+                        "category": self._classify_topic(raw_tag),
+                        "count": 0,
+                        "top_score": 0.0,
+                    }
+                buckets[key]["count"] += 1
+                buckets[key]["top_score"] = max(
+                    buckets[key]["top_score"], float(it.get("rank_score", 0.0))
+                )
+
+        topics = list(buckets.values())
+        topics.sort(key=lambda x: (x["count"], x["top_score"], x["name"]), reverse=True)
+        return topics
+
+
+============================================================
+FILE: src/distillai/storage/sqlite_store.py
+============================================================
+import contextlib
+import json
+import sqlite3
+import threading
+import time
+from datetime import UTC, datetime
+from typing import Any
+
+from distillai.config import AppConfig
+
+
+class SQLiteStore:
+    """Thread-safe SQLite WAL store for sources, items, votes, and settings."""
+
+    def __init__(self, config: AppConfig):
+        self.config = config
+        self.db_path = str(config.sqlite_path)
+        self._lock = threading.Lock()
+
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(self.db_path, timeout=15.0)
+        conn.execute("PRAGMA journal_mode=WAL;")
+        return conn
+
+    def init_schema(self) -> None:
+        with self._lock:
+            conn = self._connect()
+            c = conn.cursor()
+            c.execute("""
+                CREATE TABLE IF NOT EXISTS sources (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT UNIQUE,
+                    platform TEXT DEFAULT 'Other',
+                    source_type TEXT,
+                    url TEXT,
+                    category TEXT DEFAULT 'General',
+                    trust_score REAL DEFAULT 0.75,
+                    active INTEGER DEFAULT 1
+                )
+            """)
+            c.execute("""
+                CREATE TABLE IF NOT EXISTS items (
+                    id TEXT PRIMARY KEY,
+                    title TEXT,
+                    url TEXT,
+                    source_name TEXT,
+                    platform TEXT DEFAULT 'Other',
+                    category TEXT,
+                    resource_type TEXT DEFAULT 'News',
+                    raw_content TEXT,
+                    summary TEXT,
+                    why_it_matters TEXT,
+                    tags TEXT,
+                    relevance_score REAL,
+                    research_depth_score REAL DEFAULT 5.0,
+                    virality_score REAL DEFAULT 5.0,
+                    community_score REAL DEFAULT 5.0,
+                    upvotes INTEGER DEFAULT 0,
+                    stars INTEGER DEFAULT 0,
+                    likes INTEGER DEFAULT 0,
+                    downloads INTEGER DEFAULT 0,
+                    comments INTEGER DEFAULT 0,
+                    eval_passed INTEGER DEFAULT 1,
+                    feedback INTEGER DEFAULT 0,
+                    feedback_at REAL DEFAULT 0,
+                    published_at TEXT,
+                    created_at TEXT
+                )
+            """)
+            c.execute("""
+                CREATE TABLE IF NOT EXISTS meta (
+                    key TEXT PRIMARY KEY,
+                    value TEXT
+                )
+            """)
+
+            # Safe column migrations for legacy DBs
+            src_cols = {
+                row[1] for row in c.execute("PRAGMA table_info(sources)").fetchall()
+            }
+            if "platform" not in src_cols:
+                c.execute(
+                    "ALTER TABLE sources ADD COLUMN platform TEXT DEFAULT 'Other'"
+                )
+
+            item_cols = {
+                row[1] for row in c.execute("PRAGMA table_info(items)").fetchall()
+            }
+            for col, col_def in [
+                ("platform", "TEXT DEFAULT 'Other'"),
+                ("resource_type", "TEXT DEFAULT 'News'"),
+                ("research_depth_score", "REAL DEFAULT 5.0"),
+                ("virality_score", "REAL DEFAULT 5.0"),
+                ("community_score", "REAL DEFAULT 5.0"),
+                ("upvotes", "INTEGER DEFAULT 0"),
+                ("stars", "INTEGER DEFAULT 0"),
+                ("likes", "INTEGER DEFAULT 0"),
+                ("downloads", "INTEGER DEFAULT 0"),
+                ("comments", "INTEGER DEFAULT 0"),
+                ("feedback_at", "REAL DEFAULT 0"),
+                ("published_at", "TEXT"),
+            ]:
+                if col not in item_cols:
+                    c.execute(f"ALTER TABLE items ADD COLUMN {col} {col_def}")
+
+            c.execute(
+                "UPDATE items SET published_at = created_at "
+                "WHERE published_at IS NULL OR published_at = ''"
+            )
+
+            # Seed/sync TOML sources cleanly (v4 migration)
+            migrated_v4 = c.execute(
+                "SELECT value FROM meta WHERE key='platform_scope_v4'"
+            ).fetchone()
+            src_tuples = [
+                (
+                    s["name"],
+                    s["platform"],
+                    s["source_type"],
+                    s["url"],
+                    s["category"],
+                    s["trust_score"],
+                    s["active"],
+                )
+                for s in self.config.default_sources
+            ]
+            if not migrated_v4:
+                c.execute("UPDATE sources SET active = 0")
+                c.execute(
+                    "DELETE FROM sources WHERE name IN ("
+                    "'NeurIPS 2026 (OpenReview)', "
+                    "'ICML 2026 (OpenReview)', "
+                    "'OpenReview (ICML/NeurIPS)', "
+                    "'LMSYS / Arena Benchmarks')"
+                )
+                for tup in src_tuples:
+                    c.execute(
+                        """
+                        INSERT INTO sources (
+                            name, platform, source_type, url,
+                            category, trust_score, active
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                        ON CONFLICT(name) DO UPDATE SET
+                            platform=excluded.platform,
+                            source_type=excluded.source_type,
+                            url=excluded.url,
+                            category=excluded.category,
+                            active=excluded.active
+                        """,
+                        tup,
+                    )
+                c.execute(
+                    "REPLACE INTO meta (key, value) VALUES ('platform_scope_v4', '1')"
+                )
+            else:
+                c.executemany(
+                    "INSERT OR IGNORE INTO sources "
+                    "(name, platform, source_type, url, category, "
+                    "trust_score, active) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    src_tuples,
+                )
+
+            c.execute(
+                "INSERT OR IGNORE INTO meta (key, value) VALUES ('persona_rules', '')"
+            )
+            c.execute(
+                "INSERT OR IGNORE INTO meta (key, value) "
+                "VALUES ('votes_since_persona', '0')"
+            )
+            c.execute(
+                "INSERT OR IGNORE INTO meta (key, value) VALUES ('user_settings', ?)",
+                (json.dumps(self.config.default_settings),),
+            )
+            conn.commit()
+            conn.close()
+
+    def get_user_settings(self) -> dict[str, Any]:
+        with self._lock:
+            conn = self._connect()
+            row = conn.execute(
+                "SELECT value FROM meta WHERE key='user_settings'"
+            ).fetchone()
+            conn.close()
+        merged = self.config.default_settings
+        if row and row[0]:
+            with contextlib.suppress(Exception):
+                merged.update(json.loads(row[0]))
+        return merged
+
+    def save_user_settings(self, settings: dict[str, Any]) -> None:
+        with self._lock:
+            conn = self._connect()
+            conn.execute(
+                "REPLACE INTO meta (key, value) VALUES ('user_settings', ?)",
+                (json.dumps(settings),),
+            )
+            conn.commit()
+            conn.close()
+
+    def get_sources(self, only_supported: bool = True) -> list[dict[str, Any]]:
+        with self._lock:
+            conn = self._connect()
+            conn.row_factory = sqlite3.Row
+            if only_supported:
+                plats = self.config.supported_platforms
+                placeholders = ",".join("?" for _ in plats)
+                rows = conn.execute(
+                    "SELECT * FROM sources WHERE platform IN ("  # noqa: S608
+                    + placeholders
+                    + ") ORDER BY active DESC, platform ASC, trust_score DESC",
+                    plats,
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM sources ORDER BY active DESC, trust_score DESC"
+                ).fetchall()
+            conn.close()
+        return [dict(r) for r in rows]
+
+    def add_source(
+        self,
+        name: str,
+        platform: str,
+        source_type: str,
+        url: str,
+        *,
+        category: str,
+        active: int = 1,
+    ) -> None:
+        with self._lock:
+            conn = self._connect()
+            conn.execute(
+                "INSERT OR REPLACE INTO sources "
+                "(name, platform, source_type, url, category, "
+                "trust_score, active) VALUES (?, ?, ?, ?, ?, 0.75, ?)",
+                (name, platform, source_type, url, category, active),
+            )
+            conn.commit()
+            conn.close()
+
+    def toggle_source(self, source_id: int, active: bool) -> None:
+        with self._lock:
+            conn = self._connect()
+            conn.execute(
+                "UPDATE sources SET active=? WHERE id=?",
+                (1 if active else 0, source_id),
+            )
+            conn.commit()
+            conn.close()
+
+    def save_item(self, item: dict[str, Any]) -> None:
+        now_iso = datetime.now(UTC).isoformat()
+        pub_iso = item.get("published_at") or now_iso
+        with self._lock:
+            conn = self._connect()
+            existing = conn.execute(
+                "SELECT feedback, feedback_at FROM items WHERE id=?", (item["id"],)
+            ).fetchone()
+            fb_val = existing[0] if existing else 0
+            fb_at = existing[1] if existing else 0.0
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO items
+                (id, title, url, source_name, platform, category,
+                 resource_type, raw_content, summary, why_it_matters,
+                 tags, relevance_score, research_depth_score,
+                 virality_score, community_score,
+                 upvotes, stars, likes, downloads, comments, eval_passed,
+                 feedback, feedback_at, published_at, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+                (
+                    item["id"],
+                    item["title"],
+                    item["url"],
+                    item["source_name"],
+                    item.get("platform", "Other"),
+                    item.get("category", "General"),
+                    item.get("resource_type", "News"),
+                    item["raw_content"],
+                    item["summary"],
+                    item["why_it_matters"],
+                    ",".join(item["tags"]),
+                    item["relevance_score"],
+                    float(item.get("research_depth_score", item["relevance_score"])),
+                    float(item.get("virality_score", 5.0)),
+                    float(item.get("community_score", 5.0)),
+                    int(item.get("upvotes", 0)),
+                    int(item.get("stars", 0)),
+                    int(item.get("likes", 0)),
+                    int(item.get("downloads", 0)),
+                    int(item.get("comments", 0)),
+                    1 if item.get("eval_passed", True) else 0,
+                    fb_val,
+                    fb_at,
+                    pub_iso,
+                    now_iso,
+                ),
+            )
+            conn.commit()
+            conn.close()
+
+    def count_items(self) -> int:
+        with self._lock:
+            conn = self._connect()
+            cnt = conn.execute("SELECT COUNT(*) FROM items").fetchone()[0]
+            conn.close()
+        return int(cnt)
+
+    def get_all_items(self, min_score: float | None = None) -> list[dict[str, Any]]:
+        with self._lock:
+            conn = self._connect()
+            conn.row_factory = sqlite3.Row
+            if min_score is None:
+                rows = conn.execute("SELECT * FROM items").fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM items WHERE relevance_score >= ?", (min_score,)
+                ).fetchall()
+            conn.close()
+        return [dict(r) for r in rows]
+
+    def record_vote(
+        self, item_id: str, vote: int
+    ) -> tuple[bool, bool, dict[str, Any] | None]:
+        now_ts = time.time()
+        refresh_every = int(self.config.agent["persona_refresh_every"])
+        with self._lock:
+            conn = self._connect()
+            row = conn.execute(
+                "SELECT title, summary, source_name, feedback FROM items WHERE id=?",
+                (item_id,),
+            ).fetchone()
+            if not row:
+                conn.close()
+                return False, False, None
+
+            title, summary, source_name, old_vote = row
+            old_vote = old_vote or 0
+            if old_vote == vote:
+                conn.close()
+                return False, False, None
+
+            def delta(v: int) -> float:
+                return 0.03 if v > 0 else (-0.05 if v < 0 else 0.0)
+
+            net_delta = delta(vote) - delta(old_vote)
+            conn.execute(
+                "UPDATE items SET feedback=?, feedback_at=? WHERE id=?",
+                (vote, now_ts, item_id),
+            )
+            conn.execute(
+                "UPDATE sources SET trust_score = "
+                "MIN(1.0, MAX(0.2, trust_score + ?)) WHERE name=?",
+                (net_delta, source_name),
+            )
+            c_row = conn.execute(
+                "SELECT value FROM meta WHERE key='votes_since_persona'"
+            ).fetchone()
+            new_count = int(c_row[0]) + 1 if c_row else 1
+            conn.execute(
+                "REPLACE INTO meta (key, value) VALUES ('votes_since_persona', ?)",
+                (str(new_count),),
+            )
+            conn.commit()
+            conn.close()
+
+        payload = {
+            "title": title,
+            "summary": summary,
+            "source_name": source_name,
+            "vote": vote,
+            "timestamp": now_ts,
+        }
+        return True, (new_count >= refresh_every), payload
+
+    def get_persona_rules(self) -> str:
+        with self._lock:
+            conn = self._connect()
+            row = conn.execute(
+                "SELECT value FROM meta WHERE key='persona_rules'"
+            ).fetchone()
+            conn.close()
+        return row[0] if row and row[0] else ""
+
+    def save_persona_rules(self, rules: str) -> None:
+        with self._lock:
+            conn = self._connect()
+            conn.execute(
+                "REPLACE INTO meta (key, value) VALUES ('persona_rules', ?)",
+                (rules.strip(),),
+            )
+            conn.execute(
+                "REPLACE INTO meta (key, value) VALUES ('votes_since_persona', '0')"
+            )
+            conn.commit()
+            conn.close()
+
+    def get_recent_feedback_items(self, limit: int = 20) -> list[dict[str, Any]]:
+        with self._lock:
+            conn = self._connect()
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                "SELECT title, source_name, category, summary, "
+                "feedback, feedback_at FROM items "
+                "WHERE feedback != 0 ORDER BY feedback_at DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+            conn.close()
+        return [dict(r) for r in rows]
+
+
+============================================================
+FILE: src/distillai/storage/vector_store.py
+============================================================
+import contextlib
+import math
+import shutil
+import threading
+import time
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import chromadb
+from chromadb.api.client import SharedSystemClient
+
+from distillai.config import AppConfig
+
+
+class ChromaVectorStore:
+    """Thread-safe ChromaDB cosine store with automatic HNSW/1032 self-healing."""
+
+    def __init__(
+        self, config: AppConfig, fetch_all_items_fn: Callable[[], list[dict[str, Any]]]
+    ):
+        self.config = config
+        self.chroma_path = str(config.chroma_path)
+        self._fetch_all_items = fetch_all_items_fn
+        self._lock = threading.Lock()
+        self._client: Any = None
+
+    def _get_collections(self) -> tuple[Any, Any]:
+        if self._client is None:
+            self._client = chromadb.PersistentClient(path=self.chroma_path)
+        items_col = self._client.get_or_create_collection(
+            name="distilled_items", metadata={"hnsw:space": "cosine"}
+        )
+        prefs_col = self._client.get_or_create_collection(
+            name="feedback_memory", metadata={"hnsw:space": "cosine"}
+        )
+        return items_col, prefs_col
+
+    def _hard_reset(self) -> None:
+        if self._client is not None:
+            with contextlib.suppress(Exception):
+                self._client._system.stop()
+        SharedSystemClient.clear_system_cache()
+        self._client = None
+        if Path(self.chroma_path).exists():
+            shutil.rmtree(self.chroma_path, ignore_errors=True)
+        self._client = chromadb.PersistentClient(path=self.chroma_path)
+
+    def rebuild_from_sqlite(self) -> None:
+        rows = self._fetch_all_items()
+        with self._lock:
+            if self._client is None:
+                self._client = chromadb.PersistentClient(path=self.chroma_path)
+            try:
+                for name in ("distilled_items", "feedback_memory"):
+                    with contextlib.suppress(Exception):
+                        self._client.delete_collection(name)
+                items_col, prefs_col = self._get_collections()
+            except Exception:
+                self._hard_reset()
+                items_col, prefs_col = self._get_collections()
+
+            if not rows:
+                return
+
+            item_ids, item_docs, item_metas = [], [], []
+            fb_ids, fb_docs, fb_metas = [], [], []
+            for r in rows:
+                item_ids.append(r["id"])
+                item_docs.append(
+                    f"{r['title']} ({r['resource_type']})\n"
+                    f"{r['summary']}\n{r['why_it_matters']}"
+                )
+                item_metas.append(
+                    {
+                        "source": r["source_name"],
+                        "url": r["url"],
+                        "score": float(r["relevance_score"] or 0.0),
+                    }
+                )
+                if r["feedback"] and int(r["feedback"]) != 0:
+                    label = "LIKED" if int(r["feedback"]) > 0 else "DISLIKED"
+                    fb_ids.append(f"fb_{r['id']}")
+                    fb_docs.append(f"[{label}] {r['title']}: {r['summary']}")
+                    fb_metas.append(
+                        {
+                            "vote": int(r["feedback"]),
+                            "source": r["source_name"],
+                            "timestamp": float(r["feedback_at"] or time.time()),
+                        }
+                    )
+
+            items_col.upsert(ids=item_ids, documents=item_docs, metadatas=item_metas)
+            if fb_ids:
+                prefs_col.upsert(ids=fb_ids, documents=fb_docs, metadatas=fb_metas)
+
+    def _run_with_heal(self, fn: Callable[[Any, Any], Any]) -> Any:
+        for attempt in range(2):
+            try:
+                with self._lock:
+                    items_col, prefs_col = self._get_collections()
+                    return fn(items_col, prefs_col)
+            except Exception as e:
+                err = str(e).lower()
+                if attempt == 0 and any(
+                    k in err
+                    for k in (
+                        "hnsw",
+                        "nothing found on disk",
+                        "1032",
+                        "readonly",
+                        "empty_chroma_check",
+                    )
+                ):
+                    print(
+                        "[ChromaDB] Self-healing vector store from SQLite "
+                        f"({err[:60]})...",
+                        flush=True,
+                    )
+                    self.rebuild_from_sqlite()
+                    continue
+                raise
+        return None
+
+    def upsert_item(self, item: dict[str, Any]) -> None:
+        self._run_with_heal(
+            lambda items_col, _: items_col.upsert(
+                ids=[item["id"]],
+                documents=[
+                    (
+                        f"{item['title']} ({item.get('resource_type', 'News')})\n"
+                        f"{item['summary']}\n{item['why_it_matters']}"
+                    )
+                ],
+                metadatas=[
+                    {
+                        "source": item["source_name"],
+                        "url": item["url"],
+                        "score": float(item["relevance_score"]),
+                    }
+                ],
+            )
+        )
+
+    def upsert_feedback(self, item_id: str, payload: dict[str, Any]) -> None:
+        label = "LIKED" if payload["vote"] > 0 else "DISLIKED"
+        self._run_with_heal(
+            lambda _, prefs_col: prefs_col.upsert(
+                ids=[f"fb_{item_id}"],
+                documents=[f"[{label}] {payload['title']}: {payload['summary']}"],
+                metadatas=[
+                    {
+                        "vote": int(payload["vote"]),
+                        "source": payload["source_name"],
+                        "timestamp": float(payload["timestamp"]),
+                    }
+                ],
+            )
+        )
+
+    def is_duplicate(self, title: str, threshold: float) -> bool:
+        def _query(items_col: Any, _: Any) -> bool:
+            if items_col.count() == 0:
+                return False
+            res = items_col.query(query_texts=[title], n_results=1)
+            return bool(
+                res["distances"]
+                and res["distances"][0]
+                and res["distances"][0][0] < threshold
+            )
+
+        return bool(self._run_with_heal(_query))
+
+    def query_items(
+        self, question: str, n_results: int = 5, max_distance: float = 0.72
+    ) -> list[str]:
+        def _query(items_col: Any, _: Any) -> list[str]:
+            cnt = items_col.count()
+            if cnt == 0:
+                raise RuntimeError("empty_chroma_check")
+            res = items_col.query(
+                query_texts=[question],
+                n_results=min(n_results, cnt),
+                include=["documents", "distances"],
+            )
+            docs = res["documents"][0] if res.get("documents") else []
+            dists = res["distances"][0] if res.get("distances") else []
+            return [
+                doc
+                for doc, dist in zip(docs, dists, strict=False)
+                if float(dist) <= max_distance
+            ]
+
+        return self._run_with_heal(_query) or []
+
+    def get_recent_feedback_context(self, query_text: str, n_results: int = 3) -> str:
+        def _query(_: Any, prefs_col: Any) -> Any:
+            cnt = prefs_col.count()
+            if cnt == 0:
+                return None
+            return prefs_col.query(
+                query_texts=[query_text],
+                n_results=min(6, cnt),
+                include=["documents", "distances", "metadatas"],
+            )
+
+        res = self._run_with_heal(_query)
+        if not res or not res.get("documents") or not res["documents"][0]:
+            return "None yet."
+
+        now = time.time()
+        ranked = []
+        for doc, dist, meta in zip(
+            res["documents"][0],
+            res["distances"][0],
+            res["metadatas"][0],
+            strict=False,
+        ):
+            ts = float((meta or {}).get("timestamp", now))
+            age_days = max(0.0, (now - ts) / 86400.0)
+            recency_w = math.exp(-age_days / 30.0)
+            sim = max(0.0, 1.0 - float(dist))
+            ranked.append((sim * (0.6 + 0.4 * recency_w), age_days, doc))
+
+        ranked.sort(key=lambda x: x[0], reverse=True)
+        return "\n".join(
+            f"- ({int(age)}d ago) {doc}" for _, age, doc in ranked[:n_results]
+        )
+
+    def compute_centroid_boost(self, text: str) -> float:
+        max_boost = float(self.config.agent["centroid_max_boost"])
+
+        def _fetch(_: Any, prefs_col: Any) -> tuple[Any, Any]:
+            if prefs_col.count() < 2 or prefs_col._embedding_function is None:
+                return None, None
+            data = prefs_col.get(include=["embeddings", "metadatas"])
+            item_vec = list(prefs_col._embedding_function([text])[0])
+            return data, item_vec
+
+        data, item_vec = self._run_with_heal(_fetch)
+        if not data or item_vec is None:
+            return 0.0
+
+        embeddings = data.get("embeddings")
+        metadatas = data.get("metadatas") or []
+        if embeddings is None or len(embeddings) == 0:
+            return 0.0
+
+        now = time.time()
+        dim = len(item_vec)
+        like_sum, like_w = [0.0] * dim, 0.0
+        dislike_sum, dislike_w = [0.0] * dim, 0.0
+
+        for emb, meta in zip(embeddings, metadatas, strict=False):
+            vote = int((meta or {}).get("vote", 0))
+            ts = float((meta or {}).get("timestamp", now))
+            w = math.exp(-max(0.0, (now - ts) / 86400.0) / 30.0)
+            if vote > 0:
+                for i in range(dim):
+                    like_sum[i] += float(emb[i]) * w
+                like_w += w
+            elif vote < 0:
+                for i in range(dim):
+                    dislike_sum[i] += float(emb[i]) * w
+                dislike_w += w
+
+        if like_w == 0 and dislike_w == 0:
+            return 0.0
+
+        user_vec = [0.0] * dim
+        if like_w > 0:
+            for i in range(dim):
+                user_vec[i] += like_sum[i] / like_w
+        if dislike_w > 0:
+            for i in range(dim):
+                user_vec[i] -= 0.5 * (dislike_sum[i] / dislike_w)
+
+        dot = sum(x * y for x, y in zip(item_vec, user_vec, strict=True))
+        na = math.sqrt(sum(x * x for x in item_vec))
+        nb = math.sqrt(sum(y * y for y in user_vec))
+        sim = dot / (na * nb) if na > 0 and nb > 0 else 0.0
+        return round(max(-max_boost, min(max_boost, sim * max_boost * 1.5)), 2)
+
+
+============================================================
+FILE: src/frontend/app.py
+============================================================
+from dataclasses import dataclass
+
+import streamlit as st
+from dotenv import load_dotenv
+
+from distillai.agents.pipeline import DistillPipeline
+from distillai.agents.rag import GroundedRAGAgent
+from distillai.config import AppConfig
+from distillai.evaluation.suite import EvalSuite
+from distillai.ingestion.fetcher import FeedIngestor
+from distillai.llm.factory import LLMFactory
+from distillai.storage.repository import DistillRepository
+from frontend.components.sidebar import render_sidebar
+from frontend.views.feeds import render_feeds_view
+from frontend.views.settings import render_settings_view
+from frontend.views.sources import render_sources_view
+from frontend.views.topics import render_topics_view
+
+load_dotenv()
+st.set_page_config(page_title="DistillAI", page_icon="⚡", layout="wide")
+
+
+@dataclass
+class AppServices:
+    config: AppConfig
+    repo: DistillRepository
+    llm: LLMFactory
+    ingestor: FeedIngestor
+    pipeline: DistillPipeline
+    rag: GroundedRAGAgent
+    eval_suite: EvalSuite
+
+
+@st.cache_resource
+def init_services() -> AppServices:
+    config = AppConfig()
+    repo = DistillRepository(config)
+    llm = LLMFactory(config)
+    ingestor = FeedIngestor(repo)
+    pipeline = DistillPipeline(repo, llm)
+    rag = GroundedRAGAgent(repo, llm)
+    eval_suite = EvalSuite(pipeline, llm, config)
+    return AppServices(
+        config=config,
+        repo=repo,
+        llm=llm,
+        ingestor=ingestor,
+        pipeline=pipeline,
+        rag=rag,
+        eval_suite=eval_suite,
+    )
+
+
+services = init_services()
+cfg = services.repo.sqlite.get_user_settings()
+provider = render_sidebar(services, cfg)
+
+active_tab = st.radio(
+    "Main Navigation",
+    ["🔥 Feeds", "🗂️ Topics", "📡 Sources", "⚙️ Settings"],
+    horizontal=True,
+    label_visibility="collapsed",
+)
+st.divider()
+
+if active_tab == "🔥 Feeds":
+    render_feeds_view(services, cfg, provider)
+elif active_tab == "🗂️ Topics":
+    render_topics_view(services, cfg, provider)
+elif active_tab == "📡 Sources":
+    render_sources_view(services)
+elif active_tab == "⚙️ Settings":
+    render_settings_view(services, cfg, provider)
+
+
+============================================================
+FILE: src/frontend/components/cards.py
+============================================================
+import streamlit as st
+
+
+def render_item_card(item: dict, key_prefix: str, services, active_provider: str):
+    icons = services.config.resource_icons
+    with st.container(border=True):
+        c1, c2 = st.columns([5, 1])
+        with c1:
+            badge = icons.get(item.get("resource_type", "News"), "📰 News")
+            st.markdown(f"### [{item['title']}]({item['url']})")
+            meta_parts = [
+                f"`{badge}`",
+                f"📅 **{item.get('published_date', '')}**",
+                f"**{item.get('platform', 'Other')}** · {item['source_name']}",
+                f"🏆 Rank: `{item.get('rank_score', item['relevance_score'])}/10`",
+            ]
+            if item.get("boost_hits", 0) > 0:
+                meta_parts.append("⚡ `Keyword Boosted`")
+            st.caption(" · ".join(meta_parts))
+
+            eng = []
+            if item.get("stars", 0) > 0:
+                eng.append(f"⭐ **{item['stars']:,}** stars")
+            if item.get("upvotes", 0) > 0:
+                eng.append(f"▲ **{item['upvotes']:,}** upvotes")
+            if item.get("likes", 0) > 0:
+                eng.append(f"❤️ **{item['likes']:,}** likes")
+            if item.get("downloads", 0) > 0:
+                eng.append(f"⬇️ **{item['downloads']:,}** downloads")
+            if item.get("comments", 0) > 0:
+                eng.append(f"💬 **{item['comments']:,}**")
+            if eng:
+                st.caption("  |  ".join(eng))
+
+            tags = [t.strip() for t in (item.get("tags") or "").split(",") if t.strip()]
+            if tags:
+                st.caption(" ".join(f"`#{t}`" for t in tags))
+
+        with c2:
+            b1, b2 = st.columns(2)
+            up_label = "👍 ✓" if item.get("feedback") == 1 else "👍"
+            dn_label = "👎 ✓" if item.get("feedback") == -1 else "👎"
+            for btn, label, vote, msg in [
+                (b1, up_label, +1, "Boosted topic centroid & source trust!"),
+                (b2, dn_label, -1, "Penalized noise centroid & source trust."),
+            ]:
+                if btn.button(label, key=f"{key_prefix}_{vote}_{item['id']}"):
+                    changed, should_refresh = services.repo.record_feedback(
+                        item["id"], vote
+                    )
+                    if not changed:
+                        st.toast("Vote already recorded.")
+                    else:
+                        st.toast(msg)
+                        if should_refresh:
+                            services.pipeline.refresh_persona_profile(
+                                provider=active_provider
+                            )
+                            st.toast("🧠 Auto-updated Semantic Persona Profile!")
+                        st.rerun()
+
+        st.markdown(item["summary"])
+        st.info(f"**Why it matters:** {item['why_it_matters']}")
+
+
+============================================================
+FILE: src/frontend/components/sidebar.py
+============================================================
+import time
+
+import streamlit as st
+
+
+def _build_runtime_settings(c: dict) -> dict:
+    no_filter = c["filter_mode"] == "No Filters (All AI Signal)"
+    if c["filter_mode"] == "Curated Topics":
+        topics_prompt = ", ".join(c.get("curated_topics", [])) or "General AI"
+    elif c["filter_mode"] == "Open-Ended Prompt":
+        topics_prompt = c.get("open_ended_prompt", "")
+    else:
+        topics_prompt = ""
+    return {
+        "provider": c["provider"],
+        "no_filter": no_filter,
+        "topics_prompt": topics_prompt,
+        "boost_keywords": c.get("boost_keywords", ""),
+        "block_keywords": c.get("block_keywords", ""),
+        "min_score": c["min_score"],
+        "technical_depth": c["technical_depth"],
+        "novelty_bias": c.get("novelty_bias", 0.65),
+        "trust_weight": c["trust_weight"],
+        "dedup_threshold": c["dedup_threshold"],
+        "skip_self_eval": c["skip_self_eval"],
+    }
+
+
+def render_sidebar(services, cfg: dict) -> str:
+    with st.sidebar:
+        st.title("⚡ DistillAI")
+        st.caption("Autonomous AI Signal & News Agent")
+
+        prov_opts = services.llm.get_dynamic_providers()
+        prov_keys = [p[0] for p in prov_opts]
+        prov_labels = {p[0]: p[1] for p in prov_opts}
+        cur_idx = (
+            prov_keys.index(cfg["provider"]) if cfg["provider"] in prov_keys else 0
+        )
+        provider = st.selectbox(
+            "Model Provider",
+            prov_keys,
+            index=cur_idx,
+            format_func=lambda k: prov_labels[k],
+        )
+
+        with st.expander("🎛️ Feed Tuning Sliders", expanded=True):
+            min_score = st.slider(
+                "Signal Score Threshold", 5.0, 9.5, float(cfg["min_score"]), 0.5
+            )
+            technical_depth = st.slider(
+                "Technical Depth (1=Exec, 5=Research)",
+                1,
+                5,
+                int(cfg["technical_depth"]),
+            )
+            novelty_bias = st.slider(
+                "Novelty vs. Popularity Bias",
+                0.0,
+                1.0,
+                float(cfg.get("novelty_bias", 0.65)),
+                0.05,
+            )
+            trust_weight = st.slider(
+                "Source Trust Weight", 0.0, 1.0, float(cfg["trust_weight"]), 0.05
+            )
+            dedup_threshold = st.slider(
+                "Dedup Strictness (lower=stricter)",
+                0.10,
+                0.45,
+                float(cfg["dedup_threshold"]),
+                0.02,
+            )
+            max_per_source = st.slider(
+                "Max Raw Items / Source", 1, 8, int(cfg["max_per_source"])
+            )
+            skip_self_eval = st.toggle(
+                "⚡ Fast Sync (Skip Self-Eval Loop)", value=bool(cfg["skip_self_eval"])
+            )
+
+        updates = {
+            "provider": provider,
+            "min_score": min_score,
+            "technical_depth": technical_depth,
+            "novelty_bias": novelty_bias,
+            "trust_weight": trust_weight,
+            "dedup_threshold": dedup_threshold,
+            "max_per_source": max_per_source,
+            "skip_self_eval": skip_self_eval,
+        }
+        if any(cfg.get(k) != v for k, v in updates.items()):
+            cfg.update(updates)
+            services.repo.sqlite.save_user_settings(cfg)
+
+        if st.button("🔄 Run Agent Sync", type="primary", use_container_width=True):
+            t0 = time.time()
+            status = st.empty()
+            status.info("Fetching active platforms in parallel...")
+            raw_items, report = services.ingestor.fetch_all(
+                max_per_source=cfg["max_per_source"],
+                block_keywords=cfg.get("block_keywords", ""),
+            )
+            st.session_state.last_fetch_report = report
+
+            runtime_settings = _build_runtime_settings(cfg)
+            inputs = [
+                {
+                    **raw,
+                    "settings": runtime_settings,
+                    "is_duplicate": False,
+                    "relevance_score": 0.0,
+                    "summary": "",
+                    "why_it_matters": "",
+                    "tags": [],
+                    "eval_passed": False,
+                    "eval_critique": "",
+                    "retries": 0,
+                }
+                for raw in raw_items
+            ]
+
+            concurrency = (
+                1
+                if provider == "openrouter"
+                else int(services.config.agent["batch_concurrency"])
+            )
+            progress = st.progress(0.0)
+            kept = failed = done = 0
+
+            for i in range(0, len(inputs), concurrency):
+                chunk = inputs[i : i + concurrency]
+                status.info(
+                    f"Processing {i + 1}-{min(i + concurrency, len(inputs))} / {len(inputs)}..."
+                )
+                results = services.pipeline.run_batch(
+                    chunk, max_concurrency=concurrency
+                )
+                for out in results:
+                    if isinstance(out, Exception):
+                        failed += 1
+                        print(f"[Sync Error] {out}", flush=True)
+                    elif (
+                        isinstance(out, dict)
+                        and not out["is_duplicate"]
+                        and out["relevance_score"] >= cfg["min_score"]
+                    ):
+                        kept += 1
+                done += len(chunk)
+                progress.progress(done / max(1, len(inputs)))
+                if provider == "openrouter":
+                    time.sleep(3.1)
+
+            elapsed = round(time.time() - t0, 1)
+            status.empty()
+            if failed:
+                st.warning(
+                    f"Scanned {len(raw_items)} in {elapsed}s → Kept {kept} · Failed {failed}"
+                )
+            else:
+                st.success(
+                    f"Scanned {len(raw_items)} in {elapsed}s → Kept {kept} high-signal items."
+                )
+
+        persona_rules = services.repo.sqlite.get_persona_rules()
+        rule_cnt = (
+            len([ln for ln in persona_rules.splitlines() if ln.strip()])
+            if persona_rules
+            else 0
+        )
+        st.divider()
+        st.caption(
+            f"🧠 **Semantic Persona:** `{rule_cnt} active rules` *(edit in Settings)*"
+        )
+        if st.session_state.get("last_fetch_report"):
+            with st.expander("📋 Last Sync Report", expanded=False):
+                for sname, stat in st.session_state.last_fetch_report.items():
+                    icon = "✅" if stat.startswith("OK") else "⚠️"
+                    st.caption(f"{icon} **{sname}**: {stat}")
+
+    return provider
+
+
+============================================================
+FILE: src/frontend/views/feeds.py
+============================================================
+import streamlit as st
+
+from frontend.components.cards import render_item_card
+
+
+def render_feeds_view(services, cfg: dict, provider: str):
+    timelines = list(services.config.timeline_days.keys())
+    c_time, c_type, c_rag = st.columns([3.5, 1.8, 1.4])
+    timeline = (
+        c_time.segmented_control(
+            "Timeline", timelines, default="Monthly", label_visibility="collapsed"
+        )
+        or "Monthly"
+    )
+    res_type = c_type.selectbox(
+        "Resource Type",
+        ["All", "Paper", "Model", "Repo", "News", "Discussion", "Blog"],
+        label_visibility="collapsed",
+    )
+    rag_mode = c_rag.toggle("💬 Ask Feed (RAG)", value=False)
+
+    if rag_mode:
+        col_h, col_clr = st.columns([5, 1])
+        col_h.subheader("💬 Ask Your Feed (Strictly Grounded RAG)")
+        if col_clr.button("🗑️ Clear Chat", use_container_width=True):
+            st.session_state.rag_messages = []
+            st.rerun()
+
+        if "rag_messages" not in st.session_state:
+            st.session_state.rag_messages = []
+
+        if not st.session_state.rag_messages:
+            st.caption(
+                "Answers strictly from your curated DistillAI feed. Out-of-scope and ungrounded code requests are blocked."
+            )
+
+        for msg in st.session_state.rag_messages:
+            with st.chat_message(msg["role"]):
+                st.markdown(msg["content"])
+
+        if q := st.chat_input("Ask about papers, models, repos, or follow up..."):
+            with st.chat_message("user"):
+                st.markdown(q)
+            with st.chat_message("assistant"):
+                with st.spinner("Verifying & synthesizing from your feed..."):
+                    reply = services.rag.answer(
+                        q, chat_history=st.session_state.rag_messages, provider=provider
+                    )
+                st.markdown(reply)
+            st.session_state.rag_messages.append({"role": "user", "content": q})
+            st.session_state.rag_messages.append(
+                {"role": "assistant", "content": reply}
+            )
+    else:
+        items = services.repo.compute_ranked_feed(
+            timeline=timeline,
+            min_score=cfg["min_score"],
+            resource_type=res_type,
+            settings=cfg,
+        )
+        st.caption(
+            f"Showing **{len(items)}** ranked items for **{timeline}** (Resource: `{res_type}` · Min Score: `{cfg['min_score']}`)"
+        )
+        if not items:
+            st.info(
+                f"No `{res_type}` items found in **{timeline}**. Try **Quarterly** or **All**, or click **Run Agent Sync**."
+            )
+        for item in items:
+            render_item_card(
+                item, key_prefix="feed", services=services, active_provider=provider
+            )
+
+
+============================================================
+FILE: src/frontend/views/settings.py
+============================================================
+import pandas as pd
+import streamlit as st
+
+
+def render_settings_view(services, cfg: dict, provider: str):
+    sub_prefs, sub_rank, sub_persona, sub_evals = st.tabs(
+        [
+            "🎯 Topics & Keywords",
+            "⚖️ Ranking Weights",
+            "🧠 Semantic Persona",
+            "🧪 LLM-as-a-Judge Evals",
+        ]
+    )
+
+    with sub_prefs:
+        st.subheader("Topics & Keyword Controls")
+        f_modes = ["No Filters (All AI Signal)", "Curated Topics", "Open-Ended Prompt"]
+        filter_mode = st.radio(
+            "Topic Filtering Mode", f_modes, index=f_modes.index(cfg["filter_mode"])
+        )
+
+        curated_topics = cfg.get("curated_topics", [])
+        open_ended = cfg.get("open_ended_prompt", "")
+        if filter_mode == "Curated Topics":
+            curated_topics = st.multiselect(
+                "Curated AI Topics",
+                services.config.curated_topics,
+                default=[
+                    t for t in curated_topics if t in services.config.curated_topics
+                ],
+            )
+        elif filter_mode == "Open-Ended Prompt":
+            open_ended = st.text_area(
+                "Open-Ended Interest Prompt", value=open_ended, height=100
+            )
+
+        col_k1, col_k2 = st.columns(2)
+        boost_kw = col_k1.text_area(
+            "⚡ Boost Keywords (comma-separated)", value=cfg.get("boost_keywords", "")
+        )
+        block_kw = col_k2.text_area(
+            "🚫 Block Keywords (comma-separated)", value=cfg.get("block_keywords", "")
+        )
+
+        if st.button("💾 Save Topics & Keywords", type="primary"):
+            cfg.update(
+                {
+                    "filter_mode": filter_mode,
+                    "curated_topics": curated_topics,
+                    "open_ended_prompt": open_ended,
+                    "boost_keywords": boost_kw,
+                    "block_keywords": block_kw,
+                }
+            )
+            services.repo.sqlite.save_user_settings(cfg)
+            st.success("Topics & keyword rules saved! Feeds re-ranked immediately.")
+
+    with sub_rank:
+        st.subheader("Ranking Weights")
+        st.caption(
+            "Controls how DistillAI orders items within your selected timeline (applies live to Feeds & Topics)."
+        )
+        c_w1, c_w2 = st.columns(2)
+        w_virality = c_w1.slider(
+            "🔥 Virality Weight", 0.0, 1.0, float(cfg["w_virality"]), 0.05
+        )
+        w_recency = c_w2.slider(
+            "⏱️ Recency Weight", 0.0, 1.0, float(cfg["w_recency"]), 0.05
+        )
+        w_research = c_w1.slider(
+            "🔬 Research Depth Weight", 0.0, 1.0, float(cfg["w_research_depth"]), 0.05
+        )
+        w_community = c_w2.slider(
+            "👥 Community Traction (Upvotes/Stars/Downloads)",
+            0.0,
+            1.0,
+            float(cfg["w_community"]),
+            0.05,
+        )
+
+        if st.button("💾 Save Ranking Weights", type="primary"):
+            cfg.update(
+                {
+                    "w_virality": w_virality,
+                    "w_recency": w_recency,
+                    "w_research_depth": w_research,
+                    "w_community": w_community,
+                }
+            )
+            services.repo.sqlite.save_user_settings(cfg)
+            st.success("Ranking weights saved!")
+
+    with sub_persona:
+        st.subheader("Auto-Updating Semantic Persona Profile")
+        st.caption(
+            "Synthesized every 5 new 👍/👎 votes and injected into System-1 grading and System-2 distillation."
+        )
+        edited_rules = st.text_area(
+            "Current Persona Rules (editable)",
+            value=services.repo.sqlite.get_persona_rules(),
+            height=180,
+        )
+        col_p1, col_p2 = st.columns(2)
+        if col_p1.button("💾 Save Edited Rules"):
+            services.repo.sqlite.save_persona_rules(edited_rules)
+            st.success("Persona rules saved!")
+        if col_p2.button("✨ Regenerate Persona from Recent Votes", type="primary"):
+            with st.spinner("Synthesizing preference rules..."):
+                services.pipeline.refresh_persona_profile(provider=provider)
+            st.success("Persona Profile refreshed!")
+            st.rerun()
+
+    with sub_evals:
+        st.subheader("Synthetic Dataset & LLM-as-a-Judge Evaluation")
+        use_cache = st.checkbox(
+            "Reuse cached data/synthetic_eval_dataset.json (faster)", value=True
+        )
+        if st.button("▶️ Run Eval Suite", type="primary"):
+            with st.spinner("Running Grader + Distiller + Judge..."):
+                res = services.eval_suite.run(
+                    provider=provider, threshold=cfg["min_score"], use_cache=use_cache
+                )
+            m1, m2, m3, m4, m5, m6 = st.columns(6)
+            m1.metric("Precision", f"{res['precision'] * 100:.0f}%")
+            m2.metric("Recall", f"{res['recall'] * 100:.0f}%")
+            m3.metric("F1 Score", f"{res['f1'] * 100:.0f}%")
+            m4.metric("Faithfulness", f"{res['avg_faithfulness']}/5")
+            m5.metric("Signal Density", f"{res['avg_signal_density']}/5")
+            m6.metric("Runtime", f"{res['elapsed_sec']}s")
+            st.dataframe(pd.DataFrame(res["rows"]), use_container_width=True)
+
+
+============================================================
+FILE: src/frontend/views/sources.py
+============================================================
+import streamlit as st
+
+
+def render_sources_view(services):
+    col_sh, col_test = st.columns([4, 1.5])
+    col_sh.subheader("Platform Source Registry")
+    if col_test.button("🔍 Test Active Links", use_container_width=True):
+        with st.spinner("Testing all active source endpoints..."):
+            _, rep = services.ingestor.fetch_all(max_per_source=1)
+        st.session_state.last_fetch_report = rep
+        for sname, stat in rep.items():
+            (st.success if stat.startswith("OK") else st.error)(f"**{sname}** → {stat}")
+
+    sources = services.repo.sqlite.get_sources(only_supported=True)
+    grouped: dict[str, list[dict]] = {}
+    for s in sources:
+        grouped.setdefault(s["platform"], []).append(s)
+
+    for plat in services.config.supported_platforms:
+        plat_sources = grouped.get(plat, [])
+        if not plat_sources:
+            continue
+        active_cnt = sum(1 for x in plat_sources if x["active"])
+        with st.expander(
+            f"**{plat}** ({active_cnt}/{len(plat_sources)} active)",
+            expanded=(active_cnt > 0),
+        ):
+            for src in plat_sources:
+                col_a, col_b, col_c = st.columns([4, 2, 1])
+                col_a.markdown(f"**{src['name']}** · `{src['category']}`")
+                col_b.progress(
+                    src["trust_score"], text=f"Trust: {int(src['trust_score'] * 100)}%"
+                )
+                is_on = col_c.toggle(
+                    "On", value=bool(src["active"]), key=f"src_{src['id']}"
+                )
+                if is_on != bool(src["active"]):
+                    services.repo.sqlite.toggle_source(src["id"], is_on)
+                    st.rerun()
+
+    st.divider()
+    with st.expander("+ Add Source (Supported Platforms Only)", expanded=False):
+        sel_plat = st.selectbox("Platform", services.config.supported_platforms)
+        tpl = services.config.platform_templates[sel_plat]
+        cats = ["Papers", "Repos", "Releases", "Community", "Blogs", "Launches"]
+        new_name = st.text_input(
+            "Source Name", placeholder=f"e.g., {sel_plat}: Custom AI Feed"
+        )
+        new_url = st.text_input("Feed / API URL", value=tpl["url"])
+        new_cat = st.selectbox("Category", cats, index=cats.index(tpl["category"]))
+        if st.button("Add Source", type="primary") and new_name and new_url:
+            services.repo.sqlite.add_source(
+                new_name,
+                sel_plat,
+                tpl["source_type"],
+                new_url,
+                category=new_cat,
+                active=1,
+            )
+            st.success(f"Added **{new_name}** under **{sel_plat}**!")
+            st.rerun()
+
+
+============================================================
+FILE: src/frontend/views/topics.py
+============================================================
+import streamlit as st
+
+from frontend.components.cards import render_item_card
+
+
+def render_topics_view(services, cfg: dict, provider: str):
+    if "selected_topic" not in st.session_state:
+        st.session_state.selected_topic = None
+
+    timelines = list(services.config.timeline_days.keys())
+    topic_timeline = (
+        st.segmented_control(
+            "Topic Timeline", timelines, default="Monthly", label_visibility="collapsed"
+        )
+        or "Monthly"
+    )
+
+    if st.session_state.selected_topic:
+        sel = st.session_state.selected_topic
+        col_back, col_title = st.columns([1.2, 5])
+        if col_back.button("← All Topics", use_container_width=True):
+            st.session_state.selected_topic = None
+            st.rerun()
+        col_title.subheader(f"{sel['category']} · {sel['name']} ({topic_timeline})")
+
+        items = services.repo.compute_ranked_feed(
+            timeline=topic_timeline,
+            min_score=cfg["min_score"],
+            topic_filter=sel["name"],
+            settings=cfg,
+        )
+        if not items:
+            st.info(
+                f"No items matching **{sel['name']}** in **{topic_timeline}**. Try **All**."
+            )
+        for item in items:
+            render_item_card(
+                item,
+                key_prefix=f"topic_{sel['key']}",
+                services=services,
+                active_provider=provider,
+            )
+    else:
+        topics = services.repo.get_dynamic_topics(
+            timeline=topic_timeline, min_score=cfg["min_score"], settings=cfg
+        )
+        st.caption(
+            f"**{len(topics)}** dynamic topics extracted from your fetched feed — sorted by volume ({topic_timeline})."
+        )
+        if not topics:
+            st.info(
+                "No topics yet. Click **Run Agent Sync** in the sidebar to populate your feed."
+            )
+            return
+
+        cols = st.columns(4)
+        for idx, t in enumerate(topics):
+            with cols[idx % 4], st.container(border=True):
+                st.caption(t["category"])
+                st.markdown(f"#### {t['name']}")
+                st.caption(
+                    f"📰 **{t['count']}** item{'s' if t['count'] != 1 else ''} · Top Rank `{t['top_score']}/10`"
+                )
+                if st.button(
+                    "Open Feed →",
+                    key=f"dyn_topic_{t['key']}",
+                    use_container_width=True,
+                ):
+                    st.session_state.selected_topic = t
+                    st.rerun()
+
