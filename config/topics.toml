@@ -1,3 +1,5 @@
+stop_tags = ["ai", "general", "ml", "tech", "news", "update", "research", "model", "models"]
+
 curated_topics = [
     "Agentic AI & LangGraph",
     "Open-Weight LLMs",
@@ -24,3 +26,19 @@ Blog = "✍️ Blog"
 "🇮🇳 Indian AI" = ["bharatgen", "bharatgenai", "patram", "shrutam", "sarvam", "sarvamai", "indiaai", "ai4bharat", "hindi", "indic", "tribal", "adi vaani", "bharat", "bengaluru"]
 "🛠️ Tool / Engine" = ["vllm", "langgraph", "langchain", "llama.cpp", "ollama", "sglang", "trnrt", "tensorrt", "transformers", "safetensors", "gguf", "espnet", "datasette", "chromadb", "pytorch", "triton", "cuda", "trainium", "trainium3", "peft", "lora", "nki", "github"]
 "🧠 Concept" = ["agent", "rag", "memory", "vision", "multimodal", "image", "video", "ocr", "3d", "speech", "audio", "asr", "voice", "moe", "quantization", "inference", "benchmark", "eval", "safety", "alignment", "superposition", "policy", "tokenisation", "tokenization", "transfer learning", "autoencoder", "neural", "transformer", "open-weight", "open weight", "open-source", "llm", "vlm", "v-jepa", "time series", "continuous-time"]
+
+
+[topic_aliases]
+"Large Language Models" = ["llm", "llms", "large language model", "large language models", "foundation model", "foundation models"]
+"Open-Weight LLMs" = ["open weight", "open weights", "open weight llm", "open weight llms", "open source llm", "open source llms", "open source ai"]
+"Mixture of Experts" = ["moe", "mixture of experts", "mixture-of-experts", "sparse moe"]
+"LLM Inference & Serving" = ["inference", "llm inference", "vllm", "sglang", "tensorrt", "llama.cpp", "ollama", "kv cache", "offloading", "speculative decoding", "serving", "vulkan", "cuda", "triton", "gpu"]
+"Quantization & Compression" = ["quantization", "awq", "gptq", "gguf", "fp8", "int4", "pruning", "distillation"]
+"Agentic AI" = ["agent", "agents", "ai agent", "ai agents", "agentic", "agentic ai", "langgraph", "langchain", "mcp", "model context protocol", "tool use", "multi agent"]
+"RAG & Memory" = ["rag", "retrieval augmented generation", "vector database", "vector search", "chromadb", "qdrant", "embeddings", "memory"]
+"Multimodal & Vision" = ["multimodal", "vlm", "vlms", "vision", "vision language model", "vision language models", "image generation", "video generation", "ocr"]
+"Speech & Audio AI" = ["speech", "audio", "asr", "tts", "voice", "voice ai", "whisper"]
+"Fine-Tuning & RL" = ["fine tuning", "finetuning", "lora", "peft", "rlhf", "grpo", "dpo", "reinforcement learning", "post training"]
+"Benchmarks & Evals" = ["benchmark", "benchmarks", "eval", "evals", "evaluation", "leaderboard", "arena"]
+"AI Safety & Alignment" = ["safety", "ai safety", "alignment", "red teaming", "guardrails", "hallucination", "interpretability"]
+"Indian Sovereign AI" = ["bharatgen", "bharatgenai", "patram", "sarvam", "sarvamai", "indiaai", "ai4bharat", "indic", "indian ai"]

@@ -101,35 +101,40 @@ def render_topics_view(services, cfg: dict, provider: str) -> None:
         return
 
     cols = st.columns(3)
-    for idx, t in enumerate(topics):
-        item_word = "signal" if t["count"] == 1 else "signals"
-        cat_clean = html.escape(_clean_category(t["category"]))
-        name_safe = html.escape(t["name"])
-        pills_html = _render_type_pills_html(t.get("type_counts", {}))
+    for row_start in range(0, len(topics), 3):
+        row_topics = topics[row_start : row_start + 3]
+        cols = st.columns(3)
+        for col_idx, t in enumerate(row_topics):
+            idx = row_start + col_idx
+            item_word = "signal" if t["count"] == 1 else "signals"
+            cat_clean = html.escape(_clean_category(t["category"]))
+            name_safe = html.escape(t["name"])
+            pills_html = _render_type_pills_html(t.get("type_counts", {}))
 
-        with cols[idx % 3], st.container(key=f"topic_card_{idx}_{t['key']}"):
-            st.markdown(
-                f"""
-                <div class="topic-card-box">
-                    <div class="topic-card-top">
-                        <span class="topic-cat">{cat_clean}</span>
-                        <span class="topic-score">{t["top_score"]}/10</span>
+            with cols[col_idx], st.container(key=f"topic_card_{idx}"):
+                st.markdown(
+                    f"""
+                    <div class="topic-card-box">
+                        <div class="topic-card-top">
+                            <span class="topic-cat">{cat_clean}</span>
+                            <span class="topic-score">{t["top_score"]}/10</span>
+                        </div>
+                        <div class="topic-card-mid">
+                            <div class="topic-name">{name_safe}</div>
+                            <div class="topic-total">{t["count"]} {item_word}</div>
+                        </div>
+                        <div class="topic-card-footer">
+                            {pills_html}
+                        </div>
                     </div>
-                    <div class="topic-card-mid">
-                        <div class="topic-name">{name_safe}</div>
-                        <div class="topic-total">{t["count"]} {item_word}</div>
-                    </div>
-                    <div class="topic-card-footer">
-                        {pills_html}
-                    </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-            if st.button(
-                " ",
-                key=f"topic_btn_{idx}_{t['key']}",
-                use_container_width=True,
-            ):
-                st.session_state.selected_topic = t
-                st.rerun()
+                    """,
+                    unsafe_allow_html=True,
+                )
+                if st.button(
+                    "Explore signals",
+                    key=f"topic_btn_{idx}",
+                    icon=":material/arrow_forward:",
+                    use_container_width=True,
+                ):
+                    st.session_state.selected_topic = t
+                    st.rerun()

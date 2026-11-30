@@ -234,7 +234,7 @@ class ChromaVectorStore:
             if prefs_col.count() < 2 or prefs_col._embedding_function is None:
                 return None, None
             data = prefs_col.get(include=["embeddings", "metadatas"])
-            item_vec = list(prefs_col._embedding_function([text])[0])
+            item_vec = [float(v) for v in prefs_col._embedding_function([text])[0]]
             return data, item_vec
 
         data, item_vec = self._run_with_heal(_fetch)
@@ -278,5 +278,5 @@ class ChromaVectorStore:
         dot = sum(x * y for x, y in zip(item_vec, user_vec, strict=True))
         na = math.sqrt(sum(x * x for x in item_vec))
         nb = math.sqrt(sum(y * y for y in user_vec))
-        sim = dot / (na * nb) if na > 0 and nb > 0 else 0.0
-        return round(max(-max_boost, min(max_boost, sim * max_boost * 1.5)), 2)
+        sim = float(dot) / (na * nb) if na > 0 and nb > 0 else 0.0
+        return float(round(max(-max_boost, min(max_boost, sim * max_boost * 1.5)), 2))

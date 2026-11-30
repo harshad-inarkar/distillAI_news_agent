@@ -32,9 +32,13 @@ code, pre {
 }
 
 .block-container {
-    padding-top: 1.8rem !important;
+    padding-top: 3.75rem !important;
     padding-bottom: 3rem !important;
     max-width: 1180px;
+}
+
+[data-testid="stAppDeployButton"] {
+    display: none !important;
 }
 
 /* Sidebar: Qdrant-style clean dark rail */
@@ -142,11 +146,10 @@ code, pre {
     border-color: rgba(45, 212, 191, 0.32) !important;
 }
 
-//* Full-Card Clickable Topic Grid (HTML Card + Invisible Button Overlay) */
+/* Seamless Topic Cards (No Absolute Overlay — Native Scroll Safe) */
 [class*="st-key-topic_card_"] {
-    position: relative !important;
     gap: 0 !important;
-    margin-bottom: 0.85rem !important;
+    margin-bottom: 1rem !important;
 }
 
 [class*="st-key-topic_card_"] > [data-testid="stElementContainer"] {
@@ -154,23 +157,17 @@ code, pre {
 }
 
 .topic-card-box {
-    min-height: 168px;
-    padding: 1.05rem 1.15rem;
+    min-height: 152px;
+    padding: 1rem 1.1rem 0.85rem 1.1rem;
     background: linear-gradient(180deg, #121824 0%, #0D121B 100%);
     border: 1px solid var(--border-subtle);
-    border-radius: 12px;
+    border-bottom: none;
+    border-radius: 12px 12px 0 0;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 0.75rem;
-    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
-}
-
-[class*="st-key-topic_card_"]:hover .topic-card-box {
-    transform: translateY(-2px);
-    border-color: var(--teal-primary);
-    background: var(--bg-surface-hover);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(20, 184, 166, 0.25);
+    gap: 0.7rem;
+    transition: border-color 0.16s ease, background 0.16s ease;
 }
 
 .topic-card-top {
@@ -206,11 +203,11 @@ code, pre {
 .topic-card-mid {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.2rem;
 }
 
 .topic-name {
-    font-size: 1.06rem;
+    font-size: 1.04rem;
     font-weight: 600;
     color: var(--text-primary);
     line-height: 1.3;
@@ -229,7 +226,7 @@ code, pre {
     display: flex;
     flex-wrap: wrap;
     gap: 0.35rem;
-    padding-top: 0.65rem;
+    padding-top: 0.55rem;
     border-top: 1px solid var(--border-subtle);
 }
 
@@ -247,25 +244,30 @@ code, pre {
     font-weight: 600;
 }
 
-/* Transparent overlay button covering the entire card */
-[class*="st-key-topic_btn_"] {
-    position: absolute !important;
-    inset: 0 !important;
-    z-index: 10 !important;
-    height: 100% !important;
-    width: 100% !important;
-    margin: 0 !important;
-}
-
-[class*="st-key-topic_btn_"] .stButton,
+/* Integrated footer action bar flush with card */
 [class*="st-key-topic_btn_"] button {
     width: 100% !important;
-    height: 100% !important;
-    min-height: 100% !important;
-    opacity: 0 !important;
-    border: none !important;
-    padding: 0 !important;
-    cursor: pointer !important;
+    border-radius: 0 0 12px 12px !important;
+    border: 1px solid var(--border-subtle) !important;
+    border-top: 1px solid #1A2332 !important;
+    background: #0B1018 !important;
+    color: var(--text-muted) !important;
+    font-size: 0.8rem !important;
+    font-weight: 500 !important;
+    padding: 0.45rem 1.1rem !important;
+    justify-content: space-between !important;
+    transition: all 0.15s ease !important;
+}
+
+[class*="st-key-topic_card_"]:hover .topic-card-box {
+    border-color: var(--teal-primary);
+    background: var(--bg-surface-hover);
+}
+
+[class*="st-key-topic_card_"]:hover [class*="st-key-topic_btn_"] button {
+    border-color: var(--teal-primary) !important;
+    background: var(--teal-soft) !important;
+    color: var(--teal-bright) !important;
 }
 
 /* Starter prompt chips in Ask DistillAI */

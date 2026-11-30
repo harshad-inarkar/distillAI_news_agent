@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 
 from distillai.agents.pipeline import DistillPipeline
 from distillai.agents.rag import GroundedRAGAgent
+from distillai.agents.scheduler import SyncScheduler
 from distillai.config import AppConfig
 from distillai.evaluation.suite import EvalSuite
 from distillai.ingestion.fetcher import FeedIngestor
@@ -37,6 +38,7 @@ class AppServices:
     pipeline: DistillPipeline
     rag: GroundedRAGAgent
     eval_suite: EvalSuite
+    scheduler: SyncScheduler
 
 
 @st.cache_resource
@@ -48,6 +50,8 @@ def init_services() -> AppServices:
     pipeline = DistillPipeline(repo, llm)
     rag = GroundedRAGAgent(repo, llm)
     eval_suite = EvalSuite(pipeline, llm, config)
+    scheduler = SyncScheduler(repo, ingestor, pipeline)
+    scheduler.start()
     return AppServices(
         config=config,
         repo=repo,
@@ -56,6 +60,7 @@ def init_services() -> AppServices:
         pipeline=pipeline,
         rag=rag,
         eval_suite=eval_suite,
+        scheduler=scheduler,
     )
 
 

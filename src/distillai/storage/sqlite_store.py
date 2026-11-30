@@ -1,6 +1,7 @@
 import contextlib
 import json
 import sqlite3
+import struct
 import threading
 import time
 from datetime import UTC, datetime
@@ -104,6 +105,18 @@ class SQLiteStore:
                 "INSERT OR IGNORE INTO meta (key, value) VALUES ('user_settings', ?)",
                 (json.dumps(self.config.default_settings),),
             )
+
+            blob_rows = c.execute(
+                "SELECT id, relevance_score FROM items "
+                "WHERE typeof(relevance_score) = 'blob'"
+            ).fetchall()
+            for row_id, raw_blob in blob_rows:
+                if isinstance(raw_blob, bytes) and len(raw_blob) == 4:
+                    fixed = round(float(struct.unpack("<f", raw_blob)[0]), 1)
+                    c.execute(
+                        "UPDATE items SET relevance_score = ? WHERE id = ?",
+                        (fixed, row_id),
+                    )
             conn.commit()
             conn.close()
 
@@ -236,7 +249,7 @@ class SQLiteStore:
                     item["summary"],
                     item["why_it_matters"],
                     ",".join(item["tags"]),
-                    item["relevance_score"],
+                    float(item["relevance_score"]),
                     float(item.get("research_depth_score", item["relevance_score"])),
                     float(item.get("virality_score", 5.0)),
                     float(item.get("community_score", 5.0)),

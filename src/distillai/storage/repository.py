@@ -1,6 +1,7 @@
 import math
+import re
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, ClassVar
 
 from distillai.config import AppConfig
 from distillai.storage.sqlite_store import SQLiteStore
@@ -17,6 +18,11 @@ class DistillRepository:
         self.vector = ChromaVectorStore(
             config, fetch_all_items_fn=self.sqlite.get_all_items
         )
+        self._alias_map: dict[str, str] = {}
+        for canonical, aliases in config.topic_aliases.items():
+            self._alias_map[canonical.lower()] = canonical
+            for alias in aliases:
+                self._alias_map[alias.lower()] = canonical
 
     @staticmethod
     def _parse_iso(dt_str: str | None) -> datetime:
@@ -27,6 +33,43 @@ class DistillRepository:
             return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
         except Exception:
             return datetime.now(UTC)
+
+    _ACRONYMS: ClassVar[dict[str, str]] = {
+        "llm": "LLM",
+        "llms": "LLMs",
+        "moe": "MoE",
+        "rag": "RAG",
+        "vlm": "VLM",
+        "vllm": "vLLM",
+        "rl": "RL",
+        "rlhf": "RLHF",
+        "grpo": "GRPO",
+        "gpu": "GPU",
+        "cuda": "CUDA",
+        "nlp": "NLP",
+        "ocr": "OCR",
+        "asr": "ASR",
+        "tts": "TTS",
+        "mcp": "MCP",
+        "lora": "LoRA",
+        "gguf": "GGUF",
+        "api": "API",
+        "mlops": "MLOps",
+    }
+
+    def _normalize_tag(self, raw_tag: str) -> str:
+        cleaned = raw_tag.strip(" \t\n\r\"'`#.,;:")
+        cleaned = re.sub(r"[-_/]+", " ", cleaned)
+        cleaned = re.sub(r"\s+", " ", cleaned).strip()
+        if len(cleaned) < 2:
+            return ""
+        low = cleaned.lower()
+        if low in self.config.stop_tags:
+            return ""
+        if low in self._alias_map:
+            return self._alias_map[low]
+        words = [self._ACRONYMS.get(w.lower(), w.capitalize()) for w in cleaned.split()]
+        return " ".join(words)
 
     def save_item(self, item: dict[str, Any]) -> None:
         self.sqlite.save_item(item)
@@ -91,12 +134,12 @@ class DistillRepository:
                 continue
             if topic_filter:
                 tf = topic_filter.lower()
-                item_tags = [
-                    t.strip().lower()
+                norm_tags = {
+                    self._normalize_tag(t).lower()
                     for t in (item.get("tags") or "").split(",")
                     if t.strip()
-                ]
-                if tf not in item_tags and tf not in haystack:
+                }
+                if tf not in norm_tags and tf not in haystack:
                     continue
 
             age_days = max(0.0, (now - pub_dt).total_seconds() / 86400.0)
@@ -147,23 +190,19 @@ class DistillRepository:
         for it in items:
             res_type = it.get("resource_type") or "News"
             seen = set()
-            for raw_tag in [
-                t.strip() for t in (it.get("tags") or "").split(",") if t.strip()
-            ]:
-                key = raw_tag.lower()
-                if key in seen or key in ("ai", "general"):
+            for raw_tag in (it.get("tags") or "").split(","):
+                display = self._normalize_tag(raw_tag)
+                if not display:
+                    continue
+                key = display.lower()
+                if key in seen:
                     continue
                 seen.add(key)
                 if key not in buckets:
-                    display = (
-                        raw_tag
-                        if any(ch.isupper() for ch in raw_tag)
-                        else raw_tag.title()
-                    )
                     buckets[key] = {
                         "name": display,
                         "key": key,
-                        "category": self._classify_topic(raw_tag),
+                        "category": self._classify_topic(display),
                         "count": 0,
                         "top_score": 0.0,
                         "type_counts": {},

@@ -35,12 +35,13 @@ technical_depth = 3
 novelty_bias = 0.65
 trust_weight = 0.30
 dedup_threshold = 0.22
-max_per_source = 3
+max_per_source = 5
 skip_self_eval = true
 w_virality = 0.25
 w_recency = 0.25
 w_research_depth = 0.30
 w_community = 0.20
+schedule_frequency = "Daily"
 
 [timelines]
 Today = 1

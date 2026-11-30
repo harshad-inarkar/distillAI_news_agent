@@ -25,6 +25,14 @@ class AppConfig:
         self.eval_cache_path = (self.root_dir / paths["eval_cache"]).resolve()
         self.data_dir.mkdir(parents=True, exist_ok=True)
 
+    @property
+    def topic_aliases(self) -> dict[str, list[str]]:
+        return dict(self.topics_cfg.get("topic_aliases", {}))
+
+    @property
+    def stop_tags(self) -> set[str]:
+        return {t.lower() for t in self.topics_cfg.get("stop_tags", [])}
+
     @staticmethod
     def _find_project_root() -> Path:
         here = Path(__file__).resolve()

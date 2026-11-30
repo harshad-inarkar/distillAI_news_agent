@@ -111,11 +111,11 @@ class DistillPipeline:
             grade.score * (1.0 - trust_w)
             + (grade.score * state.get("trust_score", 0.8)) * trust_w
         )
-        final_score = max(0.0, min(10.0, blended + centroid_boost))
+        final_score = float(max(0.0, min(10.0, blended + centroid_boost)))
         return {
             **state,
             "relevance_score": round(final_score, 1),
-            "research_depth_score": round(grade.research_depth, 1),
+            "research_depth_score": round(float(grade.research_depth), 1),
         }
 
     def distill_node(self, state: ItemState) -> ItemState:
@@ -137,11 +137,17 @@ class DistillPipeline:
             else ""
         )
 
+        preferred_topics = ", ".join(self.repo.config.topic_aliases.keys())
         prompt = (
             "Distill this AI update.\n"
             f"Style requirement: {self.DEPTH_MAP.get(depth, self.DEPTH_MAP[3])}\n"
             "STRICT RULE: Only state facts explicitly present in the source. "
-            "Never invent metrics, architecture details, or model sizes."
+            "Never invent metrics, architecture details, or model sizes.\n"
+            "TAG RULES: Return 2 to 3 broad, clean Title Case topic tags "
+            "(no quotes, no hashtags, no hyphens). Prefer these standard "
+            f"topics whenever applicable: {preferred_topics}. "
+            "Avoid narrow implementation words (e.g., offloading, vulkan) "
+            "when a broader topic fits."
             f"{persona_note}{fix_note}\n\n"
             f"Title: {state['title']}\n"
             f"Content: {state['raw_content']}"

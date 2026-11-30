@@ -1,17 +1,33 @@
 import streamlit as st
 
 
-def render_sources_view(services):
-    col_sh, col_test = st.columns([4, 1.5])
-    col_sh.subheader("Platform Source Registry")
-    if col_test.button(
-        "Test Active Links", icon=":material/network_check:", use_container_width=True
-    ):
-        with st.spinner("Testing all active source endpoints..."):
-            _, rep = services.ingestor.fetch_all(max_per_source=1)
-        st.session_state.last_fetch_report = rep
-        for sname, stat in rep.items():
-            (st.success if stat.startswith("OK") else st.error)(f"**{sname}** → {stat}")
+def render_sources_view(services) -> None:
+    col_sh, col_test = st.columns([4.2, 1.5], vertical_alignment="center")
+    with col_sh:
+        st.markdown(
+            """
+            <div class="distill-header" style="margin-bottom:0.4rem;">
+                <div>
+                    <h2 class="distill-title">Sources</h2>
+                    <div class="distill-subtitle">Manage active feeds, trust scores, and endpoint health across supported platforms.</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with col_test:
+        if st.button(
+            "Test Active Links",
+            icon=":material/network_check:",
+            use_container_width=True,
+        ):
+            with st.spinner("Testing all active source endpoints..."):
+                _, rep = services.ingestor.fetch_all(max_per_source=1)
+            st.session_state.last_fetch_report = rep
+            for sname, stat in rep.items():
+                (st.success if stat.startswith("OK") else st.error)(
+                    f"**{sname}** → {stat}"
+                )
 
     sources = services.repo.sqlite.get_sources(only_supported=True)
     grouped: dict[str, list[dict]] = {}
@@ -44,7 +60,7 @@ def render_sources_view(services):
     with st.expander("+ Add Source (Supported Platforms Only)", expanded=False):
         sel_plat = st.selectbox("Platform", services.config.supported_platforms)
         tpl = services.config.platform_templates[sel_plat]
-        cats = ["Papers", "Repos", "Releases", "Community", "Blogs", "Launches"]
+        cats = ["Papers", "Repos", "Releases", "News", "Blogs", "Community", "Launches"]
         new_name = st.text_input(
             "Source Name", placeholder=f"e.g., {sel_plat}: Custom AI Feed"
         )

@@ -1,99 +1,5 @@
-import time
-
 import pandas as pd
 import streamlit as st
-
-
-def _build_runtime_settings(c: dict) -> dict:
-    no_filter = c["filter_mode"] == "No Filters (All AI Signal)"
-    if c["filter_mode"] == "Curated Topics":
-        topics_prompt = ", ".join(c.get("curated_topics", [])) or "General AI"
-    elif c["filter_mode"] == "Open-Ended Prompt":
-        topics_prompt = c.get("open_ended_prompt", "")
-    else:
-        topics_prompt = ""
-    return {
-        "provider": c["provider"],
-        "no_filter": no_filter,
-        "topics_prompt": topics_prompt,
-        "boost_keywords": c.get("boost_keywords", ""),
-        "block_keywords": c.get("block_keywords", ""),
-        "min_score": c["min_score"],
-        "technical_depth": c["technical_depth"],
-        "novelty_bias": c.get("novelty_bias", 0.65),
-        "trust_weight": c["trust_weight"],
-        "dedup_threshold": c["dedup_threshold"],
-        "skip_self_eval": c["skip_self_eval"],
-    }
-
-
-def _run_agent_sync(services, cfg: dict, provider: str) -> None:
-    t0 = time.time()
-    status = st.empty()
-    status.info("Fetching active platforms in parallel...")
-    raw_items, report = services.ingestor.fetch_all(
-        max_per_source=cfg["max_per_source"],
-        block_keywords=cfg.get("block_keywords", ""),
-    )
-    st.session_state.last_fetch_report = report
-
-    runtime_settings = _build_runtime_settings(cfg)
-    inputs = [
-        {
-            **raw,
-            "settings": runtime_settings,
-            "is_duplicate": False,
-            "relevance_score": 0.0,
-            "summary": "",
-            "why_it_matters": "",
-            "tags": [],
-            "eval_passed": False,
-            "eval_critique": "",
-            "retries": 0,
-        }
-        for raw in raw_items
-    ]
-
-    concurrency = (
-        1
-        if provider == "openrouter"
-        else int(services.config.agent["batch_concurrency"])
-    )
-    progress = st.progress(0.0)
-    kept = failed = done = 0
-
-    for i in range(0, len(inputs), concurrency):
-        chunk = inputs[i : i + concurrency]
-        status.info(
-            f"Processing {i + 1}-{min(i + concurrency, len(inputs))} / {len(inputs)}..."
-        )
-        results = services.pipeline.run_batch(chunk, max_concurrency=concurrency)
-        for out in results:
-            if isinstance(out, Exception):
-                failed += 1
-                print(f"[Sync Error] {out}", flush=True)
-            elif (
-                isinstance(out, dict)
-                and not out["is_duplicate"]
-                and out["relevance_score"] >= cfg["min_score"]
-            ):
-                kept += 1
-        done += len(chunk)
-        progress.progress(done / max(1, len(inputs)))
-        if provider == "openrouter":
-            time.sleep(3.1)
-
-    services.repo.sqlite.set_last_sync_at()
-    elapsed = round(time.time() - t0, 1)
-    status.empty()
-    if failed:
-        st.warning(
-            f"Scanned {len(raw_items)} in {elapsed}s → Kept {kept} · Failed {failed}"
-        )
-    else:
-        st.success(
-            f"Synced {kept} high-signal items from {len(raw_items)} scanned in {elapsed}s."
-        )
 
 
 def render_settings_view(services, cfg: dict, provider: str) -> None:
@@ -122,7 +28,7 @@ def render_settings_view(services, cfg: dict, provider: str) -> None:
     with sub_model:
         with st.container(border=True):
             c_s1, c_s2 = st.columns([3.5, 1.5])
-            c_s1.markdown("#### Agent Sync")
+            c_s1.markdown("#### Agent Sync & Schedule")
             c_s1.caption(
                 "Fetch enabled platforms, grade relevance, distill summaries, and update ChromaDB."
             )
@@ -130,9 +36,59 @@ def render_settings_view(services, cfg: dict, provider: str) -> None:
                 "Run Agent Sync",
                 icon=":material/sync:",
                 type="primary",
+                disabled=services.scheduler.is_running,
                 use_container_width=True,
             ):
-                _run_agent_sync(services, cfg, provider)
+                status = st.empty()
+                progress = st.progress(0.0)
+
+                def _on_progress(msg: str, frac: float) -> None:
+                    status.info(msg)
+                    progress.progress(min(1.0, max(0.0, frac)))
+
+                res = services.scheduler.run_sync(cfg, on_progress=_on_progress)
+                status.empty()
+                if res.get("skipped"):
+                    st.info("A sync is already running in the background.")
+                else:
+                    st.session_state.last_fetch_report = res["report"]
+                    if res["failed"]:
+                        st.warning(
+                            f"Scanned {res['scanned']} in {res['elapsed']}s → Kept {res['kept']} · Failed {res['failed']}"
+                        )
+                    else:
+                        st.success(
+                            f"Synced {res['kept']} high-signal items from {res['scanned']} scanned in {res['elapsed']}s."
+                        )
+
+            st.divider()
+            freq_options = list(services.scheduler.INTERVALS_HOURS.keys())
+            cur_freq = cfg.get("schedule_frequency", "Off")
+            if cur_freq not in freq_options:
+                cur_freq = "Off"
+
+            sc1, sc2 = st.columns([2.2, 2.8])
+            sel_freq = sc1.selectbox(
+                "Auto-Sync Frequency",
+                options=freq_options,
+                index=freq_options.index(cur_freq),
+                help="Runs automatically in the background while DistillAI is active.",
+            )
+            if sel_freq != cur_freq:
+                cfg["schedule_frequency"] = sel_freq
+                services.repo.sqlite.save_user_settings(cfg)
+                st.rerun()
+
+            next_run = services.scheduler.get_next_run_text(sel_freq)
+            state_txt = (
+                "Sync in progress..."
+                if services.scheduler.is_running
+                else f"Next scheduled sync: **{next_run}**"
+            )
+            sc2.markdown(
+                f"<div style='padding-top:1.9rem;font-size:0.86rem;color:#94A3B8;'>{state_txt}</div>",
+                unsafe_allow_html=True,
+            )
 
             if st.session_state.get("last_fetch_report"):
                 with st.expander("Last Sync Report", expanded=False):
@@ -184,7 +140,7 @@ def render_settings_view(services, cfg: dict, provider: str) -> None:
             0.02,
         )
         max_per_source = c2.slider(
-            "Max Raw Items / Source", 1, 8, int(cfg["max_per_source"])
+            "Max Raw Items / Source", 1, 21, int(cfg["max_per_source"])
         )
         skip_self_eval = st.toggle(
             "Fast Sync (Skip Self-Eval Loop)", value=bool(cfg["skip_self_eval"])

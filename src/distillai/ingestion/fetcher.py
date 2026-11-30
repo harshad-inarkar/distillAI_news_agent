@@ -49,7 +49,7 @@ class FeedIngestor:
         )
 
     @staticmethod
-    def _infer_resource_type(stype: str, platform: str) -> str:
+    def _infer_resource_type(stype: str, platform: str, category: str = "") -> str:
         if stype in ("arxiv", "hf_papers", "openreview", "openalex") or platform in (
             "arXiv",
             "ICML & NeurIPS",
@@ -59,12 +59,10 @@ class FeedIngestor:
             return "Repo"
         if stype == "hf_models":
             return "Model"
+        if category == "Blogs" or platform in ("Medium", "Substack"):
+            return "Blog"
         if platform in ("Reddit", "Hacker News", "LinkedIn"):
             return "Discussion"
-        if platform in ("Medium", "Substack") or (
-            platform == "Hugging Face" and stype == "rss"
-        ):
-            return "Blog"
         return "News"
 
     @staticmethod
@@ -81,7 +79,7 @@ class FeedIngestor:
     ) -> tuple[str, list[dict[str, Any]], str]:
         stype = src["source_type"]
         platform = src.get("platform", "Other")
-        res_type = self._infer_resource_type(stype, platform)
+        res_type = self._infer_resource_type(stype, platform, src.get("category", ""))
         throttle = float(self.config.agent["arxiv_throttle_sec"])
         items: list[dict[str, Any]] = []
 
