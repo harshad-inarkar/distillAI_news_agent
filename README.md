@@ -8,7 +8,7 @@
 
 **DistillAI** is a self-hosted, autonomous AI signal aggregation, distillation, and grounded RAG system. It ingests updates in parallel across **30 active sources spanning 12 platforms**, filters out hype with a dual-tier **LangGraph** pipeline, adapts continuously to 👍/👎 feedback via a **Semantic Persona + vector centroid boost**, and verifies quality with a **4-Pillar Native Evaluation Engine**.
 
-![DistillAI Signal Feed](docs/screenshots/signal_feed.png)
+![DistillAI Signal Feed](docs/images/signal_feed.png)
 
 ---
 
@@ -26,45 +26,7 @@
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph Sources["12 Platforms · 30 Active Sources"]
-        S1["arXiv · OpenAlex · HF Papers"]
-        S2["GitHub · HF Models · BharatGen · Sarvam"]
-        S3["AI News · Google News · Substack · Medium · Reddit · HN"]
-    end
-
-    subgraph Pipeline["LangGraph Ingestion Pipeline"]
-        F["FeedIngestor<br/>(Parallel + arXiv Throttle)"] --> D["Dedup Node<br/>(Chroma Cosine)"]
-        D -->|Unique| G["System-1 Grader<br/>(Persona + Centroid Boost)"]
-        G -->|Score >= Threshold| DS["System-2 Distiller<br/>(Grounded Brief + Canonical Tags)"]
-        DS --> SE["Optional Self-Eval Loop"]
-        SE --> P["Persist Node"]
-    end
-
-    subgraph Storage["Local Storage (Thread-Safe)"]
-        DB[("SQLite WAL<br/>items · sources · meta · eval_runs")]
-        VS[("ChromaDB Cosine<br/>distilled_items · feedback_memory<br/>Auto HNSW Self-Heal")]
-    end
-
-    subgraph App["Streamlit UI & Agents"]
-        UI["Feed · Topics · Sources · Settings"]
-        RAG["GroundedRAGAgent<br/>(3-Layer Guardrails)"]
-        EVAL["4-Pillar EvalSuite<br/>(Isolated Temp Sandbox)"]
-        SCH["SyncScheduler Daemon"]
-    end
-
-    Sources --> F
-    P --> DB
-    P --> VS
-    DB <--> UI
-    VS <--> RAG
-    DB <--> RAG
-    UI -->|Votes & Persona| DB
-    UI -->|Feedback Vectors| VS
-    SCH --> F
-    EVAL --> DB
-```
+![Agentic Architecture](docs/images/arch.png)
 
 ---
 
@@ -73,24 +35,24 @@ flowchart LR
 ### Grounded Conversational RAG (`Ask DistillAI`)
 Multi-turn Q&A strictly constrained to retrieved feed items with source citations and 3-layer hallucination blocking.
 
-![Ask DistillAI RAG](docs/screenshots/ask_rag.png)
+![Ask DistillAI RAG](docs/images/ask_rag.png)
 
 ### Dynamic Topic Clusters
 Canonicalized topics sorted by signal volume with resource-type breakdowns and instant feed drill-down.
 
-![Dynamic Topics Grid](docs/screenshots/topics.png)
+![Dynamic Topics Grid](docs/images/topics.png)
 
 ### Source Management & Health Checks
 Per-platform feed toggles, adaptive trust bars driven by user feedback, and one-click endpoint diagnostics.
 
-![Sources Management](docs/screenshots/sources.png)
+![Sources Management](docs/images/sources.png)
 
 ### Sync Scheduler, Provider Routing & Keyword Controls
 Configure `SyncScheduler`, switch between `kaggle_vllm`, `gemini`, and `openrouter`, tune ranking weights, and define boost/block keywords.
 
 | Agent Sync, Schedule & Model Tuning | Topic Filtering & Keyword Rules |
 | :---: | :---: |
-| ![Sync & Tuning Settings](docs/screenshots/settings_sync.png) | ![Topics & Keywords Settings](docs/screenshots/settings_kwords.png) |
+| ![Sync & Tuning Settings](docs/images/settings_sync.png) | ![Topics & Keywords Settings](docs/images/settings_kwords.png) |
 
 ---
 
@@ -98,7 +60,7 @@ Configure `SyncScheduler`, switch between `kaggle_vllm`, `gemini`, and `openrout
 
 Evaluates the entire stack in an isolated temporary sandbox without polluting live data, decoupling the **System Under Test (SUT)** from the **Independent Judge** to prevent self-preference bias.
 
-![Production 4-Pillar Evaluation Suite](docs/screenshots/eval_suite.png)
+![Production 4-Pillar Evaluation Suite](docs/images/eval_suite.png)
 
 ### Verified Benchmark Snapshot (`Run #6` · Quick Eval Mode)
 
@@ -117,7 +79,7 @@ Evaluates the entire stack in an isolated temporary sandbox without polluting li
 
 `serving/kaggle/vllm_server.py` launches an OpenAI-compatible vLLM server on free Kaggle dual-T4 GPUs with a live Prometheus + `nvidia-smi` HTML dashboard and auto-restarting Cloudflare tunnel.
 
-![Kaggle vLLM Telemetry Dashboard](docs/screenshots/kaggle_vllm_server.png)
+![Kaggle vLLM Telemetry Dashboard](docs/images/kaggle_vllm_server.png)
 
 Observed production session telemetry (`Qwen/Qwen3-8B-AWQ`, `DP=2`, CUDA Graphs, N-Gram Speculative Decoding):
 
