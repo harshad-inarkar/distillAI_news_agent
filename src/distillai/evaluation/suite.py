@@ -822,6 +822,7 @@ def main() -> None:
     parser.add_argument("--threshold", type=float, default=6.0)
     parser.add_argument("--dedup-threshold", type=float, default=0.22)
     parser.add_argument("--no-save", action="store_true")
+    parser.add_argument("--quick", action="store_true", help="Run fast subset of cases")
     parser.add_argument("--json", action="store_true", dest="as_json")
     args = parser.parse_args()
 
@@ -840,6 +841,7 @@ def main() -> None:
         judge_provider=args.judge,
         threshold=args.threshold,
         dedup_threshold=args.dedup_threshold,
+        quick=args.quick,
         save_history=not args.no_save,
     )
 

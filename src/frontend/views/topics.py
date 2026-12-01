@@ -100,7 +100,6 @@ def render_topics_view(services, cfg: dict, provider: str) -> None:
         st.info("No topics yet. Open **Settings** to run Agent Sync.")
         return
 
-    cols = st.columns(3)
     for row_start in range(0, len(topics), 3):
         row_topics = topics[row_start : row_start + 3]
         cols = st.columns(3)

@@ -120,7 +120,7 @@ distillAI_news_agent/
 │   │       └── suite.py             # 4-pillar sandboxed evaluation suite & CLI
 │   └── frontend/
 │       ├── app.py                   # Streamlit entrypoint & cached service container
-│       ├── styles.py                # Qdrant-inspired dark-teal CSS
+│       ├── styles.py                # Dark-teal UI theme & CSS
 │       ├── components/              # Sidebar navigation & signal cards
 │       └── views/                   # Feed, Ask DistillAI, Topics, Sources, Settings
 ├── project_sanity.sh                # Ruff lint/format + mypy + TOML + smoke checks

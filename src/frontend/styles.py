@@ -41,7 +41,7 @@ code, pre {
     display: none !important;
 }
 
-/* Sidebar: Qdrant-style clean dark rail */
+/* Sidebar: Clean dark rail */
 [data-testid="stSidebar"] {
     background-color: var(--bg-sidebar) !important;
     border-right: 1px solid var(--border-subtle) !important;
@@ -186,18 +186,6 @@ code, pre {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-}
-
-.topic-score {
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: var(--teal-bright);
-    background: var(--teal-soft);
-    border: 1px solid var(--border-teal);
-    border-radius: 6px;
-    padding: 0.12rem 0.45rem;
-    white-space: nowrap;
 }
 
 .topic-card-mid {
