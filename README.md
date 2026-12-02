@@ -66,13 +66,30 @@ pip install -e ".[dev]"
 cp .env.example .env
 ```
 
-Set at least one provider in `.env`. See [Configuration](#configuration) for every variable.
+Set at least one provider in `.env`. Kaggle vLLM is the default. Gemini and OpenRouter are optional and sit in the same file, so you can switch from **Settings** without editing it again.
 
 ```env
 LLM_PROVIDER=kaggle_vllm
+
+# Kaggle vLLM (copy the URL from the notebook dashboard)
 KAGGLE_FAST_URL=https://your-tunnel.trycloudflare.com/v1
 KAGGLE_SMART_URL=https://your-tunnel.trycloudflare.com/v1
+KAGGLE_FAST_MODEL=Qwen/Qwen3-8B-AWQ
+KAGGLE_SMART_MODEL=Qwen/Qwen3-8B-AWQ
 KAGGLE_API_KEY=kaggle-demo-key
+
+# Google Gemini (optional, also used as the evaluation judge)
+GEMINI_API_KEY=
+GEMINI_FAST_MODEL=gemini-3.5-flash-lite
+GEMINI_SMART_MODEL=gemini-3.8-flash
+
+# OpenRouter (optional free tier fallback)
+OPENROUTER_API_KEY=
+OPENROUTER_FAST_MODEL=nvidia/nemotron-3.5-lightning:free
+OPENROUTER_SMART_MODEL=google/gemma-4-26b-a4b-it:free
+
+# GitHub token (optional, raises the Search API rate limit)
+GITHUB_TOKEN=
 ```
 
 No GPU yet? Set `LLM_PROVIDER=gemini` and add `GEMINI_API_KEY`, or follow [Free GPU serving on Kaggle](#free-gpu-serving-on-kaggle).
@@ -87,23 +104,11 @@ Open **Settings, then Sync and Tuning**, and click **Run Agent Sync** to fill th
 
 ## Architecture
 
-<img src="docs/images/arch.png" alt="DistillAI architecture" width="900">
+<img src="docs/images/arch.png" alt="DistillAI system architecture" width="900">
 
 ### Pipeline
 
-```mermaid
-flowchart LR
-    A[Fetch<br/>30 feeds] --> B[Dedup<br/>distance under 0.22]
-    B -->|unique| C[Grade<br/>fast tier]
-    B -->|duplicate| X[Dropped]
-    C -->|score 6.0 or more| D[Distill<br/>smart tier]
-    C -->|below threshold| X
-    D --> E{Self check<br/>optional}
-    E -->|fail, max 2 retries| D
-    E -->|pass| F[(SQLite + ChromaDB)]
-    F --> G[Feed, Topics, Ask]
-    G -->|votes| C
-```
+<img src="docs/images/pipeline.png" alt="DistillAI pipeline and feedback loop" width="900">
 
 | Step | What happens |
 | :--- | :--- |
