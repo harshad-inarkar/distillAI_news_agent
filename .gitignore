@@ -34,3 +34,4 @@ synthetic_eval_dataset.json
 *.log
 cloudflared
 distillai_snapshot*.txt
+gitignore*
