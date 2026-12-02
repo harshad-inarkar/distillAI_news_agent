@@ -1,138 +1,56 @@
-# ⚡ DistillAI — Autonomous AI Signal & News Agent
+<div align="center">
+
+# DistillAI
+
+**A self hosted agent that reads the AI firehose, keeps the signal, and answers only from facts it has verified.**
 
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-14B8A6?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![LangGraph](https://img.shields.io/badge/orchestration-LangGraph-0D9488?style=flat-square)](https://github.com/langchain-ai/langgraph)
 [![ChromaDB](https://img.shields.io/badge/vector_store-ChromaDB-11161F?style=flat-square)](https://www.trychroma.com/)
 [![vLLM](https://img.shields.io/badge/serving-vLLM_2xT4-2DD4BF?style=flat-square)](https://github.com/vllm-project/vllm)
+[![Streamlit](https://img.shields.io/badge/ui-Streamlit-0F766E?style=flat-square)](https://streamlit.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-14B8A6.svg?style=flat-square)](LICENSE)
 
-**DistillAI** is a self-hosted, autonomous AI signal aggregation, distillation, and grounded RAG system. It ingests updates in parallel across **30 active sources spanning 12 platforms**, filters out hype with a dual-tier **LangGraph** pipeline, adapts continuously to 👍/👎 feedback via a **Semantic Persona + vector centroid boost**, and verifies quality with a **4-Pillar Native Evaluation Engine**.
+[Quick start](#quick-start) · [Architecture](#architecture) · [Results](#evaluation) · [Serving](#free-gpu-serving-on-kaggle) · [Configuration](#configuration) · [Docs](#documentation)
 
-![DistillAI Signal Feed](docs/images/signal_feed.png)
+<img src="docs/images/signal_feed.png" alt="DistillAI Signal Feed" width="860">
 
----
+</div>
 
-## Key Capabilities
+## Overview
 
-- **Multi-Platform Signal Ingestion:** Parallel fetching across **arXiv**, **NeurIPS/ICML (OpenAlex)**, **GitHub**, **Hugging Face (Daily Papers, Models, Blog)**, **AI News** (TechCrunch, The Decoder, VentureBeat, MIT Tech Review), **Google News**, **Medium**, **Substack**, **LinkedIn Pulse**, **Reddit**, **Hacker News**, and **Indian Sovereign AI** (BharatGen, Sarvam AI, AIM).
-- **System-1 / System-2 LangGraph Pipeline:** Semantic deduplication in ChromaDB (`cosine`) → System-1 relevance & research-depth grading → System-2 fact-grounded distillation & canonical topic tagging → optional self-eval critique loop → SQLite WAL + ChromaDB persistence.
-- **Closed-Loop Personalization:** Silent 👍/👎 feedback updates source trust scores, computes recency-decayed like/dislike embedding centroids for future scoring, and auto-synthesizes editable **Semantic Persona Rules** every 5 votes.
-- **3-Layer Grounded Conversational RAG (`Ask DistillAI`):** Multi-turn coreference query rewriting → cosine distance gate → pre-generation `GroundedGate` answerability check → zero-temperature cited generation → post-generation `GroundednessCheck` verifier. Out-of-scope coding, trivia, and prompt-injection queries are automatically blocked.
-- **Dynamic Topic Clustering & Canonicalization:** Deterministic alias normalization merges fragmented tags (e.g., `llm`, `Large Language Models`, `MoE`, `vLLM`) into clean, clickable topic cards with resource-type counts (`Paper`, `Model`, `Repo`, `News`, `Blog`, `Discussion`).
-- **Background Sync Scheduler & Zero-Cost Serving:** Built-in thread-safe `SyncScheduler` (`Off`, `Daily`, `Weekly`, `Monthly`) plus a turnkey Kaggle `2× T4` **vLLM** server with Data Parallelism (`DP=2`), CUDA Graphs, prefix caching, N-gram speculative decoding, and Cloudflare tunnel telemetry.
-- **Production 4-Pillar Evaluation Engine:** Runs against a version-controlled 60-test-case golden dataset (`config/eval_golden.json`) inside an isolated temporary SQLite/ChromaDB sandbox with decoupled **SUT vs. Independent Judge** providers, batched free-tier judging, and SQLite regression tracking.
+AI news is spread over dozens of sites, full of repeats and hype, and too large to read by hand. DistillAI collects updates from **30 sources across 12 platforms**, removes duplicates, scores each item, and writes a short summary of the ones worth reading. It learns from thumbs up and thumbs down votes. A chat page answers questions only from the items it has stored, and it refuses everything else.
 
----
+The language model runs for free on two Kaggle T4 GPUs. Feeds, votes and vectors stay on your own machine.
 
-## Architecture
+| 30 | 98% | 100% | 100% | $0 |
+| :---: | :---: | :---: | :---: | :---: |
+| sources, 12 platforms | Recall@5 | claim faithfulness | out of scope refusal | serving cost |
 
-![Agentic Architecture](docs/images/arch.png)
+> Results come from run #6 in Quick Eval mode on a 60 case golden set. See [Evaluation](#evaluation) for scope and limits.
 
----
+## Features
 
-## Interface Walkthrough
+| Area | What it does |
+| :--- | :--- |
+| **Ingestion** | Parallel fetch from arXiv, NeurIPS and ICML (OpenAlex), GitHub, Hugging Face, AI news sites, Google News, Medium, Substack, LinkedIn, Reddit, Hacker News and Indian sovereign AI labs. |
+| **Two tier pipeline** | A LangGraph flow that removes duplicates, grades relevance with a fast model, then distills only strong items with a deeper model. |
+| **Personalization** | Votes update source trust and like and dislike vectors. Editable persona rules are rewritten every 5 votes. |
+| **Grounded chat** | Ask DistillAI passes three guardrails before it answers, and it cites its sources. |
+| **Topics** | Free form tags are mapped to clean canonical topics, with counts per resource type. |
+| **Scheduler** | A background thread syncs daily, weekly or monthly, or stays off. |
+| **Model router** | One interface for Kaggle vLLM, Gemini and OpenRouter, with retry and backoff on rate limits. |
+| **Evaluation** | A four pillar suite on a versioned 60 case dataset, run in a temporary sandbox with a separate judge model. |
 
-### Grounded Conversational RAG (`Ask DistillAI`)
-Multi-turn Q&A strictly constrained to retrieved feed items with source citations and 3-layer hallucination blocking.
+## Quick start
 
-![Ask DistillAI RAG](docs/images/ask_rag.png)
+### Requirements
 
-### Dynamic Topic Clusters
-Canonicalized topics sorted by signal volume with resource-type breakdowns and instant feed drill-down.
+- Python 3.12 or later and about 8 GB of RAM
+- One model backend: a Kaggle account (free GPUs), a Google AI Studio key, or an OpenRouter key
+- Optional: a GitHub token, which raises the GitHub search rate limit
 
-![Dynamic Topics Grid](docs/images/topics.png)
-
-### Source Management & Health Checks
-Per-platform feed toggles, adaptive trust bars driven by user feedback, and one-click endpoint diagnostics.
-
-![Sources Management](docs/images/sources.png)
-
-### Sync Scheduler, Provider Routing & Keyword Controls
-Configure `SyncScheduler`, switch between `kaggle_vllm`, `gemini`, and `openrouter`, tune ranking weights, and define boost/block keywords.
-
-| Agent Sync, Schedule & Model Tuning | Topic Filtering & Keyword Rules |
-| :---: | :---: |
-| ![Sync & Tuning Settings](docs/images/settings_sync.png) | ![Topics & Keywords Settings](docs/images/settings_kwords.png) |
-
----
-
-## Production 4-Pillar Evaluation Suite
-
-Evaluates the entire stack in an isolated temporary sandbox without polluting live data, decoupling the **System Under Test (SUT)** from the **Independent Judge** to prevent self-preference bias.
-
-![Production 4-Pillar Evaluation Suite](docs/images/eval_suite.png)
-
-### Verified Benchmark Snapshot (`Run #6` · Quick Eval Mode)
-
-> **SUT:** `kaggle_vllm` (`Qwen/Qwen3-8B-AWQ`) · **Independent Judge:** `gemini` (`gemma-4-26b-a4b-it`) · **Total Runtime:** `44.77s`
-
-| Pillar | Scope | Key Metrics Observed |
-| :--- | :--- | :--- |
-| **1. Retrieval & Dedup** *(0 LLM calls)* | 14 graded IR queries + 12 paraphrase/distinct pairs | **Recall@5:** `98%` · **NDCG@5:** `0.978` · **Dedup F1:** `91%` |
-| **2. Ingestion Classifier (System-1)** | Signal vs. PR/clickbait/fluff separation | **Classification F1:** `100%` |
-| **3. Distillation Quality (System-2)** | Atomic claim verification + canonical tagging | **Claim Faithfulness:** `100%` |
-| **4. Grounded RAG & Red-Team** | Single-turn, multi-turn coreference & adversarial refusals | **RAG Pass Rate:** `100%` · **Out-of-Scope Refusal:** `100%` |
-
----
-
-## Self-Hosted Kaggle `2× T4` vLLM Serving
-
-`serving/kaggle/vllm_server.py` launches an OpenAI-compatible vLLM server on free Kaggle dual-T4 GPUs with a live Prometheus + `nvidia-smi` HTML dashboard and auto-restarting Cloudflare tunnel.
-
-![Kaggle vLLM Telemetry Dashboard](docs/images/kaggle_vllm_server.png)
-
-Observed production session telemetry (`Qwen/Qwen3-8B-AWQ`, `DP=2`, CUDA Graphs, N-Gram Speculative Decoding):
-
-- **Stability:** `11h 15m` continuous uptime, `0` tunnel restarts, `0` KV cache preemptions
-- **Throughput & Latency:** `275.1 tok/s` peak generation · `356 ms` avg TTFT · `33.8 ms` avg TPOT
-- **Efficiency:** `43.8%` prefix cache hit rate · `9.5%` peak KV cache occupancy across `1,475` completed requests (`574k` input / `193k` output tokens)
-
----
-
-## Project Structure
-
-```text
-distillAI_news_agent/
-├── .streamlit/config.toml           # Dark-black & teal Streamlit theme
-├── config/
-│   ├── app.toml                     # Paths, agent limits, LLM defaults, ranking weights
-│   ├── sources.toml                 # 30 sources across 12 supported platforms
-│   ├── topics.toml                  # Stop tags, category hints, canonical topic aliases
-│   └── eval_golden.json             # Versioned 60-case golden evaluation dataset
-├── serving/kaggle/
-│   └── vllm_server.py               # Dual-T4 vLLM launcher + live telemetry dashboard
-├── src/
-│   ├── distillai/
-│   │   ├── config.py                # TOML config loader
-│   │   ├── models.py                # Pydantic structured-output schemas & ItemState
-│   │   ├── llm/factory.py           # Kaggle vLLM / Gemini / OpenRouter router + 429 backoff
-│   │   ├── ingestion/fetcher.py     # Parallel multi-platform feed & API ingestor
-│   │   ├── storage/
-│   │   │   ├── sqlite_store.py      # Thread-safe SQLite WAL store + eval_runs history
-│   │   │   ├── vector_store.py      # ChromaDB cosine store + HNSW self-healing
-│   │   │   └── repository.py        # Ranking engine, feedback loop & topic canonicalization
-│   │   ├── agents/
-│   │   │   ├── pipeline.py          # LangGraph dedup → grade → distill → self-eval → persist
-│   │   │   ├── rag.py               # 3-layer grounded conversational RAG agent
-│   │   │   └── scheduler.py         # Non-blocking background SyncScheduler daemon
-│   │   └── evaluation/
-│   │       ├── metrics.py           # Pure-Python Recall@k, Prec@k, F1@k, MRR, NDCG@k, ROC-AUC
-│   │       └── suite.py             # 4-pillar sandboxed evaluation suite & CLI
-│   └── frontend/
-│       ├── app.py                   # Streamlit entrypoint & cached service container
-│       ├── styles.py                # Dark-teal UI theme & CSS
-│       ├── components/              # Sidebar navigation & signal cards
-│       └── views/                   # Feed, Ask DistillAI, Topics, Sources, Settings
-├── project_sanity.sh                # Ruff lint/format + mypy + TOML + smoke checks
-├── git_push.sh                      # Sanity-gated commit & push helper
-└── pyproject.toml                   # Package metadata, dependencies & tool config
-```
-
----
-
-## Quick Start
-
-### 1. Clone & Install
+### 1. Install
 
 ```bash
 git clone https://github.com/harshad-inarkar/distillAI_news_agent.git
@@ -142,72 +60,209 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
-### 2. Configure Environment
+### 2. Configure
 
 ```bash
 cp .env.example .env
 ```
 
-Set at least one provider in `.env`:
+Set at least one provider in `.env`. See [Configuration](#configuration) for every variable.
 
 ```env
 LLM_PROVIDER=kaggle_vllm
-
-# Kaggle vLLM (copied from serving/kaggle/vllm_server.py dashboard)
-KAGGLE_FAST_URL=kaggle_tunnel_url
-KAGGLE_SMART_URL=kaggle_tunnel_url
-KAGGLE_FAST_MODEL=Qwen/Qwen3-8B-AWQ
-KAGGLE_SMART_MODEL=Qwen/Qwen3-8B-AWQ
+KAGGLE_FAST_URL=https://your-tunnel.trycloudflare.com/v1
+KAGGLE_SMART_URL=https://your-tunnel.trycloudflare.com/v1
 KAGGLE_API_KEY=kaggle-demo-key
-
-# Optional Cloud Providers (also usable as independent Eval Judge)
-GEMINI_API_KEY=
-GEMINI_FAST_MODEL=gemini-3.5-flash-lite
-GEMINI_SMART_MODEL=gemini-3.8-flash
-
-OPENROUTER_API_KEY=
-OPENROUTER_FAST_MODEL=nvidia/nemotron-3.5-lightning:free
-OPENROUTER_SMART_MODEL=google/gemma-4-26b-a4b-it:free
-
-# Optional: raises GitHub Search API rate limit
-GITHUB_TOKEN=
 ```
 
-### 3. Launch DistillAI
+No GPU yet? Set `LLM_PROVIDER=gemini` and add `GEMINI_API_KEY`, or follow [Free GPU serving on Kaggle](#free-gpu-serving-on-kaggle).
+
+### 3. Run
 
 ```bash
 streamlit run src/frontend/app.py
 ```
 
-Open **Settings → Sync & Tuning** and click **Run Agent Sync** to populate your feed and vector index.
+Open **Settings, then Sync and Tuning**, and click **Run Agent Sync** to fill the feed and the vector index.
 
----
+## Architecture
 
-## CLI & Quality Checks
+<img src="docs/images/arch.png" alt="DistillAI architecture" width="900">
 
-### Run Evaluations from CLI
+### Pipeline
 
-```bash
-# Offline Retrieval & Dedup IR metrics only (0 LLM calls, ~1s)
-distillai-eval --pillars retrieval
-
-# Full 4-pillar evaluation with decoupled SUT and Judge
-distillai-eval --pillars all --sut kaggle_vllm --judge gemini
-
-# Output compact JSON summary without saving to SQLite
-distillai-eval --pillars retrieval classification --no-save --json
+```mermaid
+flowchart LR
+    A[Fetch<br/>30 feeds] --> B[Dedup<br/>distance under 0.22]
+    B -->|unique| C[Grade<br/>fast tier]
+    B -->|duplicate| X[Dropped]
+    C -->|score 6.0 or more| D[Distill<br/>smart tier]
+    C -->|below threshold| X
+    D --> E{Self check<br/>optional}
+    E -->|fail, max 2 retries| D
+    E -->|pass| F[(SQLite + ChromaDB)]
+    F --> G[Feed, Topics, Ask]
+    G -->|votes| C
 ```
 
-### Code Quality & Config Sanity
+| Step | What happens |
+| :--- | :--- |
+| **Dedup** | Nearest stored title in ChromaDB. A cosine distance below 0.22 drops the item. |
+| **Grade** | Fast model, 350 tokens. Prompt includes persona rules, similar past votes and a centroid boost. Score is blended with source trust. |
+| **Distill** | Smart model, 900 tokens. Fact only bullets, a "why it matters" line and 2 to 3 canonical tags. |
+| **Self check** | Optional faithfulness check. A failure sends a critique back to Distill, up to 2 retries. |
+| **Save** | One write to SQLite and ChromaDB. |
+
+### Grounded chat
+
+| Layer | Check | If it fails |
+| :--- | :--- | :--- |
+| **1. Retrieval gate** | Top 5 matches within cosine distance 0.72 | Refuse, no model call |
+| **2. Answerability gate** | A fast model reads the documents and the question | Refuse before writing |
+| **3. Cited draft and verifier** | Zero temperature draft, then every claim is checked against the sources | Block and show the flagged claim |
+
+Follow up questions are rewritten into standalone queries using the last 4 turns.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><b>Ask DistillAI</b><br>Grounded answers with citations<br><img src="docs/images/ask_rag.png" alt="Ask DistillAI"></td>
+    <td width="50%"><b>Topics</b><br>Canonical clusters with counts<br><img src="docs/images/topics.png" alt="Topics"></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>Sources</b><br>Toggles, trust bars, health checks<br><img src="docs/images/sources.png" alt="Sources"></td>
+    <td width="50%"><b>Settings</b><br>Scheduler, provider, tuning<br><img src="docs/images/settings_sync.png" alt="Settings"></td>
+  </tr>
+</table>
+
+## Evaluation
+
+Each run builds a temporary SQLite and ChromaDB sandbox, loads `config/eval_golden.json` (60 cases), and deletes everything afterward. Live data is never touched. The system under test and the judge are chosen separately, so a model does not grade itself.
+
+<img src="docs/images/eval_suite.png" alt="Evaluation suite" width="860">
+
+### Run #6 (Quick Eval mode)
+
+System under test: `kaggle_vllm` (`Qwen/Qwen3-8B-AWQ`). Judge: `gemini` (`gemma-4-26b-a4b-it`). Total time: 44.77 s.
+
+| Pillar | Scope | Result |
+| :--- | :--- | :--- |
+| **1. Retrieval and dedup** (no model calls) | 14 graded queries, 12 paraphrase and distinct pairs | Recall@5 **98%**, NDCG@5 **0.978**, Dedup F1 **91%** |
+| **2. Ingestion classifier** | Signal versus PR, clickbait and fluff | F1 **100%** |
+| **3. Distillation quality** | Atomic claim checks and canonical tags | Claim faithfulness **100%** |
+| **4. Grounded RAG and red team** | Single turn, multi turn and adversarial cases | Pass rate **100%**, out of scope refusal **100%** |
+
+> **Scope note.** The golden set has 60 cases and Quick Eval runs a smaller sample. Perfect scores show the system passes this set, not that it is flawless on all inputs.
+
+## Free GPU serving on Kaggle
+
+`serving/kaggle/vllm_server.py` starts an OpenAI compatible vLLM server on a free dual T4 notebook, with a live dashboard and a Cloudflare tunnel that restarts itself.
+
+1. Create a Kaggle notebook, choose **GPU T4 x2**, and turn on **Internet**.
+2. Paste the contents of `serving/kaggle/vllm_server.py` into one cell and run it.
+3. Wait 2 to 3 minutes for install, model download and tunnel setup.
+4. Copy the base URL from the dashboard into `KAGGLE_FAST_URL` and `KAGGLE_SMART_URL`. The URL changes every session.
+
+<img src="docs/images/kaggle_vllm_server.png" alt="Kaggle vLLM dashboard" width="560">
+
+Settings: `Qwen/Qwen3-8B-AWQ`, data parallelism (`DP=2`), CUDA graphs, prefix caching, n gram speculative decoding.
+
+| Measure | Observed |
+| :--- | :--- |
+| Uptime | 11 h 15 min, 0 tunnel restarts, 0 preemptions |
+| Throughput | 275.1 tokens per second peak |
+| Latency | 356 ms first token, 33.8 ms per token |
+| Cache | 43.8% prefix hit rate, 9.5% peak KV use |
+| Volume | 1,475 requests, 574k tokens in, 193k out |
+
+## Configuration
+
+### Environment variables
+
+| Variable | Purpose | Default or example |
+| :--- | :--- | :--- |
+| `LLM_PROVIDER` | Active provider | `kaggle_vllm`, `gemini` or `openrouter` |
+| `KAGGLE_FAST_URL`, `KAGGLE_SMART_URL` | vLLM base URLs from the dashboard | `https://your-tunnel.trycloudflare.com/v1` |
+| `KAGGLE_FAST_MODEL`, `KAGGLE_SMART_MODEL` | Served model | `Qwen/Qwen3-8B-AWQ` |
+| `KAGGLE_API_KEY` | Key the server expects | `kaggle-demo-key` |
+| `GEMINI_API_KEY` | Google AI Studio key, also used for the judge | empty |
+| `GEMINI_FAST_MODEL`, `GEMINI_SMART_MODEL` | Gemini models | `gemini-3.5-flash-lite`, `gemini-3.8-flash` |
+| `OPENROUTER_API_KEY` | OpenRouter key | empty |
+| `OPENROUTER_FAST_MODEL`, `OPENROUTER_SMART_MODEL` | Free tier fallback models | `nvidia/nemotron-3.5-lightning:free`, `google/gemma-4-26b-a4b-it:free` |
+| `GITHUB_TOKEN` | Raises the GitHub search rate limit | optional |
+
+### Config files
+
+| File | Controls |
+| :--- | :--- |
+| `config/app.toml` | Paths, agent limits, model defaults, ranking weights |
+| `config/sources.toml` | The 30 sources, their adapters and starting trust |
+| `config/topics.toml` | Stop tags, category hints and canonical topic aliases |
+| `config/eval_golden.json` | The versioned 60 case evaluation set |
+
+## Command line
 
 ```bash
+# Retrieval and dedup only, no model calls, about 1 second
+distillai-eval --pillars retrieval
+
+# Full four pillar run with separate system under test and judge
+distillai-eval --pillars all --sut kaggle_vllm --judge gemini
+
+# Compact JSON output, nothing saved to SQLite
+distillai-eval --pillars retrieval classification --no-save --json
+
+# Lint, format, type check, config validation and smoke test
 ./project_sanity.sh
 ```
 
-Runs `ruff check --fix`, `ruff format`, `mypy`, TOML config validation, and an `AppConfig` / `LLMFactory` smoke test.
+## Project structure
 
----
+```text
+distillAI_news_agent/
+├── config/                      app.toml, sources.toml, topics.toml, eval_golden.json
+├── serving/kaggle/vllm_server.py    vLLM launcher and live dashboard
+├── src/
+│   ├── distillai/
+│   │   ├── config.py, models.py     config loader, Pydantic schemas
+│   │   ├── llm/factory.py           provider router with retry and backoff
+│   │   ├── ingestion/fetcher.py     parallel multi platform ingestor
+│   │   ├── storage/                 sqlite_store, vector_store, repository
+│   │   ├── agents/                  pipeline, rag, scheduler
+│   │   └── evaluation/              metrics, suite
+│   └── frontend/                    Streamlit app, styles, components, views
+├── docs/                        images, project report, presentation deck
+├── project_sanity.sh            lint, format, types, smoke checks
+├── git_push.sh                  checks, then commit and push
+└── pyproject.toml               package metadata and tool config
+```
+
+## Documentation
+
+- [Technical project report](docs/DistillAI_report.pdf): design, implementation, replication steps and results
+- [Presentation deck](docs/DistillAI_deck.html) and [PDF version](docs/DistillAI_deck.pdf)
+
+## Limitations and roadmap
+
+**Known limits**
+
+- Single user. SQLite allows one writer, and votes and persona rules are not split by user.
+- Retrieval is dense vectors only, so exact model names can be missed.
+- Kaggle sessions are temporary, so the tunnel URL must be updated each time. Free tiers have quotas.
+
+**Planned**
+
+- Multiple users, with PostgreSQL and pgvector
+- Daily or weekly email digests from the scheduler
+- Hybrid retrieval (BM25 plus dense) with reranking
+- Serving comparison across SGLang, TensorRT-LLM and llm-d
+- Voice input and spoken briefings, including Indian languages
+
+## Contributing
+
+Issues and pull requests are welcome. Run `./project_sanity.sh` before you open a pull request. It must pass cleanly.
 
 ## License
 
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+Released under the [MIT License](LICENSE).
